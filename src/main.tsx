@@ -1,3 +1,5 @@
+import { Guide, useReading } from './Guide'
+import { currentWindow, monthsFor, reportPrompt, type Selection } from './reading'
 import { analyze, forecast } from './analysis'
 import { Insights, PeriodCard } from './Insights'
 import { useState, useEffect, useRef } from 'react'
@@ -403,6 +405,9 @@ function Form({ b, set, show }: { b: Birth; set: (b: Birth) => void; show: (r: R
             당시 한국 표준시를 반영하며 균시차는 제외해요. 분을 비우면 00분으로 계산해요.
           </p>
         </details>
+        <small className="transmission">
+          생활 풀이에는 명식과 선택한 운만 월하 API로 보내요. 입력한 생년월일시와 출생 지역은 서버로 보내지 않아요.
+        </small>
         {error && <p role="alert">{error}</p>}
         <button className="primary">
           만세력 보기
@@ -465,10 +470,12 @@ function Glyph({ c }: { c: string }) {
   )
 }
 function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void; save: () => void }) {
-  const now = Number(new Date().toLocaleDateString('en-US', { year: 'numeric', timeZone: 'Asia/Seoul' }))
-  const [year, choose] = useState(now)
+  const [selected, select] = useState<Selection>(() => currentWindow())
+  const { year, month } = selected
+  const choose = (y: number) => select({ year: y, month: null })
   const [elapsed, setElapsed] = useState(false)
   const ages = r.luck.map((l) => (elapsed ? l.elapsedYear : l.year))
+  const remote = useReading(r, ages, selected)
   const names = ['시주', '일주', '월주', '년주']
   const columns = b.unknown ? [null, ...r.columns] : r.columns
   const analysis = analyze(r)
@@ -496,10 +503,12 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
     '월하 가중 모델의 참고값입니다. 월령·통근·투간을 재검토하고 억부·조후·격국 관점이 충돌하는 경우 그 이유도 설명해 줘.',
     ...analysis.summary,
     ...flow.summary,
+    ...(remote.report ? reportPrompt(remote.report, selected) : []),
   ].join('\n')
   return (
     <div className="stack">
       <Toolbar back={edit} label="정보 수정" save={save} />
+      <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} />
       <section className="surface panel">
         <h1>
           {korean(r.day)}일주 <em>{r.day}</em>
@@ -616,6 +625,12 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
         ) : (
           <p>선택 연도가 위 대운 범위 밖이에요. 대운을 눌러 해당 시기의 해석을 확인하세요.</p>
         )}
+        <button
+          className="outline see-guide"
+          onClick={() => document.getElementById('guide')?.scrollIntoView()}
+        >
+          선택한 시기의 생활 풀이 보기
+        </button>
         <div className="line year">
           <h3>세운 · 월운</h3>
           <select aria-label="세운 연도" value={year} onChange={(e) => choose(+e.target.value)}>
@@ -639,15 +654,28 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
         <PeriodCard label={year + '년 세운 · 입춘 이후'} v={flow.yearly} />
         <p>
           입춘 이후 {annualInfo.p} ({korean(annualInfo.p)}) · {annualInfo.upper} / {annualInfo.lower} ·
-          월운은 각 월 절입 이후 기준
+          월운은 각 월 절입 이후 기준이에요. 월을 누르면 해당 생활 풀이로 이동해요.
         </p>
         <div className="months">
-          {Array.from({ length: 12 }, (_, i) => (
-            <div key={i}>
-              {i + 1}월<b>{monthly(year, i + 1)}</b>
-              {korean(monthly(year, i + 1))}
-            </div>
-          ))}
+          {monthsFor(year).map((m) => {
+            const civil = year + Number(m === 1)
+            const p = monthly(civil, m)
+            return (
+              <button
+                key={m}
+                aria-pressed={month === m}
+                aria-label={civil + '년 ' + m + '월 생활 풀이'}
+                onClick={() => {
+                  select({ year, month: m })
+                  document.getElementById('guide')?.scrollIntoView()
+                }}
+              >
+                {m === 1 ? '다음 해 ' : ''}
+                {m}월<b>{p}</b>
+                {korean(p)}
+              </button>
+            )
+          })}
         </div>
       </section>
       <Prompt value={prompt} />

@@ -1,0 +1,312 @@
+.transmission {
+  line-height: 1.65;
+  margin-top: 18px;
+}
+.guide {
+  scroll-margin-top: 12px;
+  background: linear-gradient(130deg, #1b2741, #151e34 50%);
+}
+.guide small {
+  line-height: 1.75;
+}
+.guide-heading,
+.guide-section summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.guide .back-now {
+  border: 1px solid #57637d;
+  border-radius: 20px;
+  padding: 7px 13px;
+  font-size: 13px;
+  color: #e4e9f6;
+}
+.back-now svg {
+  width: 14px;
+  height: 14px;
+}
+.guide-controls {
+  margin: 20px 0 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 10px;
+}
+.guide-controls select {
+  font-size: 15px;
+  padding: 0 10px;
+  height: 44px;
+}
+.guide-overview {
+  padding: 24px 0 22px;
+}
+.guide-overview h2 {
+  font: 700 26px/1.55 var(--serif);
+  margin-top: 6px;
+  color: #fff2d5;
+}
+.guide-overview small,
+.topic small {
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+}
+.guide p,
+.topic dd {
+  color: #d5dded;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.guide .uncertain {
+  color: #f1cc9c;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.guide-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+}
+.guide-evidence span {
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: #93acd115;
+  font-size: 12px;
+  color: #b8c6dc;
+}
+.topic-switch {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  background: #0e162a;
+  border-radius: 14px;
+  padding: 5px;
+}
+.topic-switch button {
+  padding: 11px 0;
+  border-radius: 10px;
+  color: #c6d1e7;
+  font-size: 14px;
+}
+.topic-switch button[aria-pressed='true'] {
+  background: #efd19c;
+  font-weight: 650;
+  color: #281f16;
+}
+.topic {
+  padding: 23px 0 26px;
+}
+.topic h3 {
+  margin: 4px 0 14px;
+  font-size: 20px;
+}
+.topic dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 11px 18px;
+}
+.topic dt,
+.practice b {
+  padding-top: 1px;
+  color: #91dfcf;
+  font-size: 14px;
+  line-height: 1.8;
+  font-weight: 600;
+}
+.topic dt:nth-of-type(2) {
+  color: #e9bc9b;
+}
+.topic dd {
+  margin: 0;
+}
+.topic .practice {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  background: #24304b;
+  border-radius: 12px;
+  padding: 15px 18px;
+  margin: 18px 0 13px;
+  color: #fff;
+}
+.practice b {
+  color: var(--gold);
+  flex: none;
+}
+.guide-section {
+  border-top: 1px solid #ffffff23;
+  padding: 0 0 1px;
+}
+.guide-section summary {
+  width: 100%;
+  padding: 17px 0;
+  font-weight: 550;
+  font-size: 16px;
+  color: #e6ebf7;
+}
+.guide-section details:not([open]) > summary svg:last-child {
+  transform: none;
+}
+.guide-section[open] > summary,
+.guide-section details[open] > summary {
+  margin-bottom: 0;
+  color: var(--gold);
+}
+.guide-section[open] {
+  padding-bottom: 20px;
+}
+.guide-section h4 {
+  color: #ecce98;
+  margin: 15px 0 4px;
+  font-size: 15px;
+}
+.guide-section p {
+  margin: 4px 0 12px;
+  font-size: 14px;
+}
+.guide-section .image-reading {
+  padding: 10px 18px;
+  border-left: 2px solid var(--gold);
+  margin: 14px 0;
+}
+.guide-section .image-reading p,
+.guide-stages p {
+  margin: 5px 0 0;
+}
+.guide-stages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+.guide-stages > div,
+.soil,
+.pairing {
+  border-radius: 12px;
+  background: #10182c;
+  padding: 17px;
+  font-size: 14px;
+}
+.guide-meter {
+  background: #535d87;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 10px 0;
+  height: 5px;
+}
+.guide-meter i {
+  height: 100%;
+  background: #8cd5c3;
+  display: block;
+}
+.pairing,
+.soil {
+  margin-top: 7px;
+}
+.pairing {
+  padding: 0 14px;
+}
+.pairing summary {
+  font-size: 14px;
+  font-weight: 450;
+  padding: 12px 0;
+}
+.pairing p,
+.soil p {
+  margin: 0;
+  padding-bottom: 12px;
+}
+.soil small {
+  margin: 6px 0 8px;
+}
+.soil p {
+  padding-bottom: 0;
+}
+.guide-notice {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.guide-loading,
+.guide-failure {
+  padding: 24px 0 8px;
+}
+.guide-failure .outline {
+  margin: 15px auto 0;
+  max-width: 240px;
+}
+.months button {
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid transparent;
+}
+.months button[aria-pressed='true'],
+.months button:hover {
+  border-color: var(--gold);
+}
+.see-guide {
+  margin-top: 15px;
+  color: var(--gold);
+}
+@media (max-width: 650px) {
+  .guide-overview h2 {
+    font-size: 21px;
+  }
+  .guide p,
+  .topic dd {
+    font-size: 14px;
+  }
+  .topic-switch button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .topic-switch {
+    gap: 2px;
+  }
+  .topic dl {
+    gap: 9px 12px;
+  }
+  .topic .practice {
+    gap: 12px;
+    padding: 13px;
+  }
+  .topic dt,
+  .practice b {
+    font-size: 13px;
+  }
+  .guide-controls select {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+  .guide-stages {
+    grid-template-columns: 1fr;
+  }
+  .guide-section summary {
+    font-size: 15px;
+  }
+  .guide-evidence span {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+}
+.guide .why {
+  padding: 0;
+  background: none;
+}
+.guide .why summary {
+  padding: 4px 0;
+  font-size: 13px;
+  color: #b8c8e9;
+}
+.guide .why p {
+  font-size: 14px;
+  color: #becbe1;
+  margin: 0;
+  padding-bottom: 0;
+}
+.guide .why .guide-evidence {
+  margin-top: 6px;
+}

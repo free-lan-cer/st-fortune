@@ -567,7 +567,7 @@ small {
   font-size: 12px;
 }
 .count,
-.months div,
+.months button,
 .chips span {
   background: #0e1527;
   border-radius: 8px;
@@ -622,7 +622,7 @@ h3 {
 .months {
   grid-template-columns: repeat(6, 1fr);
 }
-.months div {
+.months button {
   font-size: 13px;
   color: var(--muted);
 }
