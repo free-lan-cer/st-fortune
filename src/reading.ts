@@ -24,7 +24,12 @@ export function periodLabel({ year, month }: Selection) {
 
 export function payload(r: Reading, ages: number[], { year, month }: Selection) {
   const i = ages.findIndex((start) => year >= start && year < start + 10)
-  return { chart: r.chart, year: year + Number(month === 1), month, decade: r.luck[i]?.p ?? null }
+  return {
+    chart: r.chart,
+    year: year + Number(month === 1),
+    month,
+    decade: r.luck[i]?.p ?? null,
+  }
 }
 
 type Topic = {
@@ -47,7 +52,25 @@ export type Report = {
     세운: string
     월운?: string
   }
-  profile: { image: string; question: string; trait: string; aptitude: string; evidence: string }
+  profile: {
+    dayPillar?: string
+    dayDescription?: string
+    dayGround?: string
+    talents?: {
+      name: string
+      title: string
+      text: string
+      practice: string
+      condition: string
+      status: string
+      evidence: string[]
+    }[]
+    image: string
+    question: string
+    trait: string
+    aptitude: string
+    evidence: string
+  }
   overview: { title: string; text: string; evidence: string[] }
   timeline: {
     label: string

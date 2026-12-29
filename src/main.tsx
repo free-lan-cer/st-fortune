@@ -1,5 +1,5 @@
 import { Guide, useReading } from './Guide'
-import { currentWindow, monthsFor, reportPrompt, type Selection } from './reading'
+import { currentWindow, monthsFor, type Selection } from './reading'
 import { analyze, forecast } from './analysis'
 import { Insights, PeriodCard } from './Insights'
 import { useState, useEffect, useRef } from 'react'
@@ -336,12 +336,7 @@ function Form({ b, set, show }: { b: Birth; set: (b: Birth) => void; show: (r: R
           </strong>
           <div className="row sex">
             {(['남성', '여성'] as const).map((sex) => (
-              <button
-                key={sex}
-                type="button"
-                aria-pressed={b.sex === sex}
-                onClick={() => change({ sex })}
-              >
+              <button key={sex} type="button" aria-pressed={b.sex === sex} onClick={() => change({ sex })}>
                 {b.sex === sex && <Check />}
                 {sex}
               </button>
@@ -406,7 +401,8 @@ function Form({ b, set, show }: { b: Birth; set: (b: Birth) => void; show: (r: R
           </p>
         </details>
         <small className="transmission">
-          생활 풀이에는 명식과 선택한 운만 월하 API로 보내요. 입력한 생년월일시와 출생 지역은 서버로 보내지 않아요.
+          생활 풀이에는 명식과 선택한 운만 월하 API로 보내요. 입력한 생년월일시와 출생 지역은 서버로 보내지
+          않아요.
         </small>
         {error && <p role="alert">{error}</p>}
         <button className="primary">
@@ -483,28 +479,6 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
   const decadeStart = ages.find((start) => year >= start && year < start + 10)
   const annualInfo = describe(r.day, annual(year))
   const startText = `${r.pivot} ${r.pivotTime} 기준 · 만 ${Math.floor(r.ageMonths / 12)}년 ${r.ageMonths % 12}개월 후 (${r.start}경)`
-  const prompt = [
-    '다음 사주를 한국어로 해석해 줘. 원국과 대운의 관계, 기질과 생활에 적용할 점을 설명해 줘. 격국은 가설로 보고, 확정적 예언은 피하고 계산 기준이 다르면 짚어 줘.',
-    b.sex +
-      ' · ' +
-      (b.unknown ? '생시 미상, 정오 기준 추정' : '생시 입력') +
-      (r.boundary ? ' · 절입일로 년주·월주 변동 가능' : ''),
-    ...columns.map(
-      (c, i) =>
-        names[i] +
-        (c
-          ? ` ${c.p} (${i === 1 ? '일간' : c.upper}·${c.lower}, 지장간 ${c.hidden}, ${c.stage}, ${c.star})`
-          : ' 미상'),
-    ),
-    '12신살은 일지 기준. ' + r.relations.join(', '),
-    '월지 중심 격국 후보 ' + r.pattern.name,
-    '대운 ' + (r.forward ? '순행' : '역행') + (elapsed ? ' (경과 시간 추정)' : ' (세는나이 기준)'),
-    r.luck.map((l, i) => ages[i] + '년 ' + l.p).join(' → '),
-    '월하 가중 모델의 참고값입니다. 월령·통근·투간을 재검토하고 억부·조후·격국 관점이 충돌하는 경우 그 이유도 설명해 줘.',
-    ...analysis.summary,
-    ...flow.summary,
-    ...(remote.report ? reportPrompt(remote.report, selected) : []),
-  ].join('\n')
   return (
     <div className="stack">
       <Toolbar back={edit} label="정보 수정" save={save} />
@@ -678,7 +652,6 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
           })}
         </div>
       </section>
-      <Prompt value={prompt} />
     </div>
   )
 }
@@ -709,11 +682,13 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
     setDeck(shuffle(rev))
   }
   function finish() {
-    const indices = [...picked, ...deck.map((_, i) => i).filter((i) => !picked.includes(i))].slice(
-      0,
-      count,
-    )
-    onDraw({ cards: indices.map((i) => deck[i]), spread, question, labels: positions })
+    const indices = [...picked, ...deck.map((_, i) => i).filter((i) => !picked.includes(i))].slice(0, count)
+    onDraw({
+      cards: indices.map((i) => deck[i]),
+      spread,
+      question,
+      labels: positions,
+    })
   }
   return (
     <section className="stack surface panel tarot">

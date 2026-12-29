@@ -29,7 +29,12 @@ const endpoint =
 export function useReading(r: Reading, ages: number[], selection: Selection) {
   const body = JSON.stringify(payload(r, ages, selection))
   const [attempt, reload] = useState(0)
-  const [state, set] = useState<{ body: string; attempt: number; report?: Report; error?: string }>()
+  const [state, set] = useState<{
+    body: string
+    attempt: number
+    report?: Report
+    error?: string
+  }>()
   useEffect(() => {
     const controller = new AbortController()
     let active = true
@@ -67,7 +72,11 @@ export function useReading(r: Reading, ages: number[], selection: Selection) {
     }
   }, [body, attempt])
   const current = state?.body === body && state.attempt === attempt ? state : undefined
-  return { report: current?.report, error: current?.error, retry: () => reload((n) => n + 1) }
+  return {
+    report: current?.report,
+    error: current?.error,
+    retry: () => reload((n) => n + 1),
+  }
 }
 
 const icons = [BriefcaseBusiness, Wallet, Heart, Files, Leaf]
@@ -87,6 +96,42 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
   const chosen = topics[topic]
   return (
     <>
+      <section className="beginner day-intro">
+        <small>나의 일주</small>
+        <h2>
+          {profile.dayPillar ?? profile.image.split(' · ')[0]} · {profile.image.split(' · ')[1]}
+        </h2>
+        <p>{profile.dayDescription ?? profile.question}</p>
+        {profile.dayGround && <p>{profile.dayGround}</p>}
+      </section>
+      <section className="beginner">
+        <h2>기질과 적성</h2>
+        <p>{profile.trait}</p>
+        <p>{profile.aptitude}</p>
+        <h3>재능을 발휘하는 방식</h3>
+        {profile.talents?.length ? (
+          profile.talents.map((t) => (
+            <article className="talent" key={t.name}>
+              <h4>{t.title}</h4>
+              <p>{t.text}</p>
+              <p>{t.practice}</p>
+              <details className="pairing why">
+                <summary>
+                  {t.name} · 성립 조건과 근거 <ChevronDown />
+                </summary>
+                <p>
+                  {t.status}. {t.condition}
+                </p>
+                <Evidence items={t.evidence} />
+              </details>
+            </article>
+          ))
+        ) : (
+          <p>
+            이 명식에서는 특정 조합의 이름을 서둘러 붙이기보다 위의 월주 강점을 실제 활동에서 확인해 봐요.
+          </p>
+        )}
+      </section>
       <div className="guide-overview">
         <small>
           {timeline
@@ -135,18 +180,6 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
           <Evidence items={chosen.evidence} />
         </details>
       </article>
-      <details className="guide-section" open>
-        <summary>
-          기질과 적성 <ChevronDown />
-        </summary>
-        <p>{profile.trait}</p>
-        <p>{profile.aptitude}</p>
-        <div className="image-reading">
-          <em>{profile.image}</em>
-          <p>{profile.question}</p>
-        </div>
-        <small>{profile.evidence}</small>
-      </details>
       <details className="guide-section">
         <summary>
           원국과 선택한 운의 차이 <ChevronDown />
