@@ -1,0 +1,148 @@
+.insights h2 {
+  margin: 6px 0 20px;
+}
+.insights h2 em {
+  margin-left: auto;
+}
+.forces,
+.hiddenStems,
+.bars > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.forces {
+  font-size: 14px;
+}
+.forces b {
+  color: var(--gold);
+}
+.strength,
+.bars > div > div {
+  border-radius: 10px;
+  background: #343f5e;
+  overflow: hidden;
+}
+.strength {
+  margin: 10px 0 18px;
+  background: #808fce;
+}
+.strength div {
+  height: 12px;
+  background: var(--gold);
+}
+.bars {
+  margin: 16px 0;
+}
+.bars > div {
+  margin: 9px 0;
+  font-size: 14px;
+}
+.bars span {
+  color: var(--color);
+  width: 78px;
+}
+.bars b {
+  font-weight: 500;
+  text-align: right;
+  width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.bars > div > div {
+  flex: 1;
+}
+.bars i {
+  display: block;
+  background: var(--color);
+  height: 6px;
+}
+.insights p,
+.period p {
+  color: #c5cde0;
+}
+.insights small,
+.period small {
+  line-height: 1.7;
+}
+.hiddenStems {
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  padding: 10px 0;
+}
+.hiddenStems > b {
+  min-width: 56px;
+  color: var(--gold);
+}
+.hiddenStems > div {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+}
+.hiddenStems em {
+  font-size: 12px;
+  color: #85dfc5;
+}
+.insights summary {
+  color: var(--gold);
+  display: list-item;
+  padding: 8px 0;
+}
+.period {
+  background: #0e162a;
+  border-radius: 14px;
+  margin: 18px 0;
+  padding: 20px;
+}
+.period h3 {
+  margin: 6px 0 12px;
+  color: var(--gold);
+}
+.period .chips {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.period .chips span {
+  background: #222d47;
+}
+.period p:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin: 12px 0 0;
+}
+.years {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.years button {
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 0;
+  font-size: 13px;
+}
+.years button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #efcd9110;
+}
+@media (max-width: 760px) {
+  .years {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .forces {
+    font-size: 12px;
+  }
+  .period {
+    padding: 14px;
+  }
+  .hiddenStems > div {
+    font-size: 13px;
+  }
+  .insights h2 {
+    font-size: 18px;
+  }
+}

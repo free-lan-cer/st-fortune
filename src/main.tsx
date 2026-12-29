@@ -1,3 +1,5 @@
+import { analyze, forecast } from './analysis'
+import { Insights, PeriodCard } from './Insights'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -469,6 +471,9 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
   const ages = r.luck.map((l) => (elapsed ? l.elapsedYear : l.year))
   const names = ['시주', '일주', '월주', '년주']
   const columns = b.unknown ? [null, ...r.columns] : r.columns
+  const analysis = analyze(r)
+  const flow = forecast(r, ages, year)
+  const decadeStart = ages.find((start) => year >= start && year < start + 10)
   const annualInfo = describe(r.day, annual(year))
   const startText = `${r.pivot} ${r.pivotTime} 기준 · 만 ${Math.floor(r.ageMonths / 12)}년 ${r.ageMonths % 12}개월 후 (${r.start}경)`
   const prompt = [
@@ -488,7 +493,9 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
     '월지 중심 격국 후보 ' + r.pattern.name,
     '대운 ' + (r.forward ? '순행' : '역행') + (elapsed ? ' (경과 시간 추정)' : ' (세는나이 기준)'),
     r.luck.map((l, i) => ages[i] + '년 ' + l.p).join(' → '),
-    year + '년 세운 ' + annualInfo.p,
+    '월하 가중 모델의 참고값입니다. 월령·통근·투간을 재검토하고 억부·조후·격국 관점이 충돌하는 경우 그 이유도 설명해 줘.',
+    ...analysis.summary,
+    ...flow.summary,
   ].join('\n')
   return (
     <div className="stack">
@@ -568,6 +575,7 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
         </div>
         <small>글자 조합만 표시하며 삼형은 두 글자도 포함해요.</small>
       </section>
+      <Insights a={analysis} />
       <section className="surface panel">
         <h2>
           <Compass />
@@ -603,6 +611,11 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
             </button>
           ))}
         </div>
+        {flow.decade ? (
+          <PeriodCard label={flow.range} v={flow.decade} />
+        ) : (
+          <p>선택 연도가 위 대운 범위 밖이에요. 대운을 눌러 해당 시기의 해석을 확인하세요.</p>
+        )}
         <div className="line year">
           <h3>세운 · 월운</h3>
           <select aria-label="세운 연도" value={year} onChange={(e) => choose(+e.target.value)}>
@@ -613,6 +626,17 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
             ))}
           </select>
         </div>
+        {decadeStart && (
+          <div className="years">
+            {Array.from({ length: 10 }, (_, i) => decadeStart + i).map((y) => (
+              <button key={y} aria-pressed={year === y} onClick={() => choose(y)}>
+                {y}
+                <b>{annual(y)}</b>
+              </button>
+            ))}
+          </div>
+        )}
+        <PeriodCard label={year + '년 세운 · 입춘 이후'} v={flow.yearly} />
         <p>
           입춘 이후 {annualInfo.p} ({korean(annualInfo.p)}) · {annualInfo.upper} / {annualInfo.lower} ·
           월운은 각 월 절입 이후 기준

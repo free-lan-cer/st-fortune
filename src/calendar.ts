@@ -230,9 +230,8 @@ function structure(day: string, month: string, visible: string) {
       '입니다.',
   }
 }
-function relations(chart: string[]) {
+export function relations(chart: string[], labels = ['년', '월', '일', '시']) {
   const rows: string[] = []
-  const labels = ['년', '월', '일', '시']
   const rules: [number, string, string][] = [
     [0, '천간합', '甲己 乙庚 丙辛 丁壬 戊癸'],
     [1, '육합', '子丑 寅亥 卯戌 辰酉 巳申 午未'],
