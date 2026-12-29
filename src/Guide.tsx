@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import {
   currentWindow,
-  jie,
   matches,
   monthsFor,
   payload,
@@ -107,7 +106,7 @@ function Profile({ profile: p }: { profile: Report['profile'] }) {
       </h2>
       <details className="why pairing">
         <summary>
-          일주 풀이 <ChevronDown />
+          기본 성향 자세히 <ChevronDown />
         </summary>
         <p>{p.dayDescription ?? p.question}</p>
         <p>{p.dayGround}</p>
@@ -115,9 +114,9 @@ function Profile({ profile: p }: { profile: Report['profile'] }) {
       <div className="traits">
         <h3>기질과 적성</h3>
         <dl>
-          <dt>기질</dt>
+          <dt>강점</dt>
           <dd>{p.strengths?.join(' · ') ?? p.trait}</dd>
-          <dt>적성</dt>
+          <dt>잘 맞는 일</dt>
           <dd>{p.work ?? p.aptitude}</dd>
         </dl>
         <details className="pairing why">
@@ -158,16 +157,6 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
   const { plan, focus } = chosen
   return (
     <>
-      <div className="guide-overview">
-        <b>{overview.title}</b>
-        <details className="why pairing">
-          <summary>
-            전체 흐름 <ChevronDown />
-          </summary>
-          <p>{overview.text}</p>
-          <Evidence items={overview.evidence} />
-        </details>
-      </div>
       <div className="topic-switch" role="group" aria-label="생활 주제">
         {topics.map((t, i) => {
           const Icon = icons[i]
@@ -180,42 +169,33 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
         })}
       </div>
       <article className="topic" aria-live="polite">
-        <h3>{chosen.title}</h3>
-        {focus && (
-          <p className="focus-question">
-            <b>{focus.period === '월운' ? '이달' : '이 해'}의 질문</b>
-            {focus.question}
-          </p>
-        )}
-        <dl>
-          <dt>기회</dt>
-          <dd>{chosen.opportunity}</dd>
-          <dt>주의</dt>
-          <dd>{chosen.caution}</dd>
-        </dl>
+        <h3>{plan ? plan.situation.replace(/다면$/, '다면?') : chosen.title}</h3>
         {plan ? (
           <div className="plan">
-            <h4>{plan.situation}</h4>
+            <h4>이렇게 해봐요</h4>
             <ol>
               {plan.steps.map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ol>
-            <div className="example">
-              <b>예시</b>
-              {plan.example}
-            </div>
-            <p>
-              <b>다음 판단</b> {plan.check}
-            </p>
+            <details className="pairing why plan-example" key={chosen.key}>
+              <summary>
+                예시와 다음 판단 기준 <ChevronDown />
+              </summary>
+              <div className="example">{plan.example}</div>
+              <p><b>판단 기준</b> {plan.check}</p>
+            </details>
           </div>
         ) : (
           <p>{chosen.action}</p>
         )}
         <details className="pairing why" key={chosen.key}>
           <summary>
-            이렇게 읽은 이유 <ChevronDown />
+            이 조언이 나온 이유 <ChevronDown />
           </summary>
+          {focus && <p><b>먼저 생각해볼 질문</b> {focus.question}</p>}
+          <p><b>활용할 점</b> {chosen.opportunity}</p>
+          <p><b>주의할 점</b> {chosen.caution}</p>
           {focus && focus.groups.length > 0 && (
             <p>
               {focus.period}을 더했을 때 직전 단계보다 {focus.groups.join('·')} 비중이 {focus.delta}%p 늘어
@@ -227,6 +207,11 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
         </details>
       </article>
       <Compare report={report} />
+      <details className="pairing why">
+        <summary>선택한 시기의 전체 흐름 <ChevronDown /></summary>
+        <p><b>{overview.title}</b> {overview.text}</p>
+        <Evidence items={overview.evidence} />
+      </details>
     </>
   )
 }
@@ -254,11 +239,11 @@ export function Guide({
         <div className="guide-heading">
           <h2>
             <Compass />
-            생활 풀이
+            시기별 생활 조언
           </h2>
           <button className="back-now" onClick={() => select(currentWindow())}>
             <RefreshCw />
-            현재 절기
+            현재 시기
           </button>
         </div>
         <div className="guide-controls">
@@ -285,14 +270,15 @@ export function Guide({
             {monthsFor(year).map((m) => (
               <option key={m} value={m}>
                 {m === 1 ? '이듬해 ' : ''}
-                {m}월 · {jie[m - 1]}
+                {m}월
               </option>
             ))}
           </select>
         </div>
-        <small>
-          {periodLabel(selected)}　/　대운은 {elapsed ? '경과 시간' : '세는나이'} 기준
-        </small>
+        <details className="pairing why">
+          <summary>기간 계산 기준 <ChevronDown /></summary>
+          <p>{periodLabel(selected)} · 대운 나이는 {elapsed ? '경과 시간' : '세는나이'} 기준이에요.</p>
+        </details>
         {boundary && (
           <p className="uncertain">
             절입일에 태어나 생시에 따라 연주·월주·대운이 달라질 수 있어요. 정오 기준의 잠정 풀이예요.

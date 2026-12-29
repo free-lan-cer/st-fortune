@@ -59,7 +59,6 @@ const top = () => window.scrollTo(0, 0)
 function App() {
   const [page, setPage] = useState(location.hash === '#tarot' ? 'tarot' : 'saju')
   const [birth, setBirth] = useState(initial)
-  const [showSaved, toggleSaved] = useState(false)
   const [reading, setReading] = useState<Reading>()
   const [draw, setDraw] = useState<Draw>()
   const [records, setRecords] = useState(getHistory)
@@ -105,7 +104,6 @@ function App() {
   }
   function open(e: Entry) {
     if ('birth' in e) {
-      toggleSaved(false)
       setBirth({ ...e.birth, name: e.name || e.birth.name || '' })
       setReading(calculate(e.birth))
       location.hash = 'saju'
@@ -142,77 +140,6 @@ function App() {
       </header>
       <main>
         <div hidden={page !== 'saju'}>
-          {reading && (
-            <div className="quick-saved">
-              <button aria-expanded={showSaved} onClick={() => toggleSaved(!showSaved)}>
-                <Bookmark />
-                저장한 명식 <ChevronDown />
-              </button>
-              <button
-                onClick={() => {
-                  setBirth(initial)
-                  setReading(undefined)
-                  toggleSaved(false)
-                  top()
-                }}
-              >
-                새 명식 입력
-              </button>
-            </div>
-          )}
-          {(!reading || showSaved) && (
-            <section className="saved-charts surface" aria-label="저장한 명식">
-              <div className="line">
-                <h2>
-                  <Bookmark />
-                  저장한 명식
-                </h2>
-                {!reading && (
-                  <button
-                    onClick={() => {
-                      setBirth(initial)
-                      setReading(undefined)
-                    }}
-                  >
-                    새 명식 입력
-                  </button>
-                )}
-              </div>
-              <small>이 브라우저에 저장돼요. 다른 기기나 주소에서는 따로 저장해 주세요.</small>
-              {records.some((e) => 'birth' in e) ? (
-                <div className="saved-chart-list">
-                  {records.map(
-                    (e) =>
-                      'birth' in e && (
-                        <div className="saved-chart" key={e.id}>
-                          <button onClick={() => open(e)}>
-                            <b>{e.name || '저장한 명식'}</b>
-                            <small>
-                              {e.birth.calendar} {e.birth.year}.{e.birth.month}.{e.birth.day} ·{' '}
-                              {e.birth.unknown
-                                ? '생시 미상'
-                                : e.birth.hour + ':' + (e.birth.minute || '00')}{' '}
-                              · {e.birth.sex}
-                            </small>
-                          </button>
-                          <button
-                            aria-label={(e.name || '명식') + ' 삭제'}
-                            onClick={() => {
-                              if (confirm('저장한 명식을 삭제할까요?'))
-                                persist(records.filter((item) => item.id !== e.id))
-                            }}
-                          >
-                            <Trash2 />
-                          </button>
-                        </div>
-                      ),
-                  )}
-                </div>
-              ) : (
-                <p>명식을 조회한 뒤 ‘명식 저장’을 누르면 여기에서 바로 열 수 있어요.</p>
-              )}
-            </section>
-          )}
           {reading ? (
             <Results
               key={JSON.stringify(birth)}
@@ -261,37 +188,64 @@ function App() {
       </footer>
       <dialog
         ref={dialog}
+        aria-labelledby="records-title"
         onClick={(e) => {
           if (e.target === e.currentTarget) dialog.current?.close()
         }}
       >
         <div className="panel">
           <div className="line">
-            <h2>내 기록</h2>
+            <h2 id="records-title">내 기록</h2>
             <button aria-label="닫기" onClick={() => dialog.current?.close()}>
               <X />
             </button>
           </div>
-          <p>직접 저장한 최근 50건을 이 브라우저에 보관해요.</p>
-          {!records.length && <p className="empty">아직 저장한 기록이 없어요.</p>}
-          {records.map((e) => (
-            <div className="line entry" key={e.id}>
-              <button onClick={() => open(e)}>
-                {'birth' in e
-                  ? `${e.name || '사주'} · ${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.city}`
-                  : `타로 · ${e.draw.spread} · ${e.draw.question || '질문 없음'}`}
-                <small>{new Date(e.id).toLocaleString('ko-KR')}</small>
-              </button>
-              <button
-                aria-label="기록 삭제"
-                onClick={() => {
-                  if (confirm('이 기록을 삭제할까요?')) persist(records.filter((item) => item !== e))
-                }}
-              >
-                <Trash2 />
-              </button>
-            </div>
-          ))}
+          {[page, page === 'saju' ? 'tarot' : 'saju'].map((kind) => {
+            const entries = records.filter((e) => ('birth' in e) === (kind === 'saju'))
+            return (
+              <section key={kind} className="record-group">
+                <div className="line">
+                  <h3>{kind === 'saju' ? '저장한 명식' : '타로 기록'}</h3>
+                  {kind === 'saju' && (
+                    <button
+                      onClick={() => {
+                        setBirth({ ...initial })
+                        setReading(undefined)
+                        location.hash = 'saju'
+                        dialog.current?.close()
+                        top()
+                      }}
+                    >
+                      새 명식 입력
+                    </button>
+                  )}
+                </div>
+                {!entries.length && <p className="empty">아직 저장한 기록이 없어요.</p>}
+                {entries.map((e) => {
+                  const title = 'birth' in e ? e.name || e.birth.name || '저장한 명식' : e.draw.question || '질문 없음'
+                  const description = 'birth' in e
+                    ? `${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.unknown ? '생시 미상' : e.birth.hour + ':' + (e.birth.minute || '00')} · ${e.birth.city}`
+                    : `${e.draw.spread} · ${new Date(e.id).toLocaleDateString('ko-KR')}`
+                  return (
+                    <div className="line entry" key={e.id}>
+                      <button onClick={() => open(e)}>
+                        <b>{title}</b>
+                        <small>{description}</small>
+                      </button>
+                      <button
+                        aria-label={title + ' 삭제'}
+                        onClick={() => {
+                          if (confirm('이 기록을 삭제할까요?')) persist(records.filter((item) => item !== e))
+                        }}
+                      >
+                        <Trash2 />
+                      </button>
+                    </div>
+                  )
+                })}
+              </section>
+            )
+          })}
         </div>
       </dialog>
       {message && (

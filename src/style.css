@@ -981,61 +981,24 @@ textarea {
     font-size: 13px;
   }
 }
-.saved-charts {
-  max-width: 900px;
-  margin: 0 auto 20px;
-  padding: 20px;
+.record-group {
+  margin-top: 18px;
 }
-.saved-charts h2 {
-  font-size: 17px;
+.record-group h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
 }
-.saved-charts > small {
-  margin-top: 10px;
-  line-height: 1.7;
-}
-.saved-charts p {
-  margin-top: 12px;
-}
-.saved-charts .line > button {
+.record-group > .line button {
   color: var(--gold);
   font-size: 13px;
 }
-.saved-chart-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-.saved-chart {
-  display: flex;
-  background: #10182c;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  min-width: 0;
-}
-.saved-chart > button:first-child {
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  padding: 13px;
-  gap: 5px;
-  min-width: 0;
-}
-.saved-chart small {
+.record-group .entry small {
+  display: block;
+  margin-top: 3px;
   line-height: 1.6;
 }
-.saved-chart > button:last-child {
-  padding: 12px;
-  color: var(--muted);
-}
-@media (max-width: 600px) {
-  .saved-chart-list {
-    grid-template-columns: 1fr;
-  }
-  .saved-charts {
-    padding: 16px;
-  }
+.record-group .entry button {
+  overflow-wrap: anywhere;
 }
 .birth-name {
   margin-top: 10px;

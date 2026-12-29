@@ -157,9 +157,6 @@
   color: var(--gold);
 }
 @media (max-width: 650px) {
-  .guide-overview h2 {
-    font-size: 21px;
-  }
   .guide p,
   .topic dd {
     font-size: 14px;
@@ -206,20 +203,6 @@
   margin-top: 6px;
 }
 
-.quick-saved {
-  max-width: 900px;
-  display: flex;
-  justify-content: space-between;
-  margin: 0 auto 10px;
-  font-size: 13px;
-  color: #becbe1;
-}
-.quick-saved button {
-  padding: 6px;
-}
-.quick-saved button[aria-expanded='true'] svg:last-child {
-  transform: rotate(180deg);
-}
 .guide .pairing,
 .soil {
   border-radius: 12px;
@@ -233,7 +216,6 @@
 }
 .day-intro > small,
 .traits dt,
-.shift em,
 .plan b {
   color: var(--gold);
 }
@@ -287,51 +269,20 @@
 .guide-controls {
   margin: 12px 0 5px;
 }
-.guide-overview {
-  margin: 12px 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-}
-.guide-overview .why {
-  margin: 0;
-}
-.guide-overview .why[open] {
-  width: 100%;
-}
-.guide-overview > b {
-  font-weight: 550;
-  color: #f7deb1;
-}
 .topic h3 {
   font: 700 23px/1.5 var(--serif);
   color: #fff3dd;
   margin: 0;
 }
-.guide .focus-question {
-  margin: 12px 0 18px;
-  color: #f2f5ff;
-  background: #24334e;
-  border-radius: 12px;
-  padding: 12px 15px;
-}
-.focus-question b,
-.example b {
-  display: block;
-  font-size: 13px;
-  margin-bottom: 3px;
-  color: #9fe3d3;
-}
 .plan {
-  margin-top: 20px;
-  border-top: 1px solid var(--line);
+  margin-top: 10px;
   font-size: 15px;
   line-height: 1.75;
 }
-.plan h4 {
-  font-size: 17px;
+.guide .plan h4 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--gold);
 }
 .plan ol {
   counter-reset: step;
@@ -558,11 +509,18 @@
   .analysis-tabs button {
     font-size: 13px;
   }
-  .guide-overview > b {
-    font-size: 14px;
-  }
   .before-after > div {
     padding: 10px;
     gap: 3px 4px;
   }
+}
+
+.guide .why[open] > p + p {
+  margin-top: 8px;
+}
+.comparison-numbers .group-chart {
+  margin-top: 10px;
+}
+.plan-example .example {
+  margin: 6px 0;
 }

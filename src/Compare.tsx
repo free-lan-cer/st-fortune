@@ -57,6 +57,8 @@ function Comparison({ timeline }: { timeline: Stage[] }) {
     b: now.groups[key],
     delta: Math.round((now.groups[key] - baseline.groups[key]) * 10) / 10,
   }))
+  const strongest = Math.max(...rows.map((v) => v.a))
+  const original = rows.filter((v) => v.a === strongest).map((v) => titleFor[v.key])
   const max = Math.max(...rows.map((v) => v.delta))
   const peaks = rows.filter((v) => v.delta === max && max > 0)
   const layer = timeline.slice(1, timeline.indexOf(target) + 1)
@@ -72,71 +74,74 @@ function Comparison({ timeline }: { timeline: Stage[] }) {
           </button>
         ))}
       </div>
-      <small>원국에 {layer.map((t) => t.label).join(' + ')} 반영</small>
+      <small>태어날 때의 구성에 {layer.map((t) => scopeNames[t.label]).join(' · ')} 흐름을 더해 비교해요.</small>
       <div className="shift">
+        <p>태어날 때는 <strong>{original.join(' · ')}</strong> 비중이 가장 커요.</p>
         {peaks.length ? (
           <>
-            <b>{peaks.map((v) => titleFor[v.key]).join(' · ')} 비중이 가장 늘었어요</b>
-            <em>{difference(max)}</em>
+            <b>{peaks.map((v) => titleFor[v.key]).join(' · ')} 비중이 가장 많이 늘어요</b>
             <p>{interpretations[peaks[0].key]}</p>
           </>
         ) : (
           '표시한 비중에 변화가 없어요.'
         )}
       </div>
-      <div className="group-chart" role="table" aria-label="원국 대비 십성별 비중 변화">
-        <div role="row">
-          {['생활 주제', '원국', target.label + '까지', '차이'].map((v) => (
-            <span role="columnheader" key={v}>
-              {v}
-            </span>
+      <details className="comparison-numbers pairing why" key={target.label}>
+        <summary>수치와 명리 근거 보기 <ChevronDown /></summary>
+        <div className="group-chart" role="table" aria-label="원국 대비 십성별 비중 변화">
+          <div role="row">
+            {['생활 주제', '원국', target.label + '까지', '차이'].map((v) => (
+              <span role="columnheader" key={v}>
+                {v}
+              </span>
+            ))}
+          </div>
+          {rows.map(({ key, a, b, delta }) => (
+            <div role="row" key={key}>
+              <span role="cell">
+                {roles[key]}
+                <small>{key}</small>
+              </span>
+              <span role="cell">
+                {a}%<i style={{ width: a + '%' }} />
+              </span>
+              <span role="cell">
+                {b}%<i style={{ width: b + '%' }} />
+              </span>
+              <span role="cell" className={delta > 0 ? 'rise' : delta < 0 ? 'fall' : ''}>
+                {difference(delta)}
+              </span>
+            </div>
           ))}
         </div>
-        {rows.map(({ key, a, b, delta }) => (
-          <div role="row" key={key}>
-            <span role="cell">
-              {roles[key]}
+        <small>비중이 커질수록 해당 주제를 더 살펴봐요. 증감은 길흉이나 성공 확률을 뜻하지 않아요.</small>
+        <div className="before-after">
+          {(
+            [
+              ['돕는 힘', baseline.support + '%', now.support + '%'],
+              ['강약', baseline.level, now.level],
+              ['한열', baseline.climate.split(' · ')[0], now.climate.split(' · ')[0]],
+              ['조습', baseline.climate.split(' · ')[1], now.climate.split(' · ')[1]],
+            ] as string[][]
+          ).map(([key, a, b]) => (
+            <div key={key}>
               <small>{key}</small>
-            </span>
-            <span role="cell">
-              {a}%<i style={{ width: a + '%' }} />
-            </span>
-            <span role="cell">
-              {b}%<i style={{ width: b + '%' }} />
-            </span>
-            <span role="cell" className={delta > 0 ? 'rise' : delta < 0 ? 'fall' : ''}>
-              {difference(delta)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <small>비중이 커질수록 해당 주제를 더 살펴봐요. 증감은 길흉이나 성공 확률을 뜻하지 않아요.</small>
-      <div className="before-after">
-        {(
-          [
-            ['돕는 힘', baseline.support + '%', now.support + '%'],
-            ['강약', baseline.level, now.level],
-            ['한열', baseline.climate.split(' · ')[0], now.climate.split(' · ')[0]],
-            ['조습', baseline.climate.split(' · ')[1], now.climate.split(' · ')[1]],
-          ] as string[][]
-        ).map(([key, a, b]) => (
-          <div key={key}>
-            <small>{key}</small>
-            <span>{a}</span>
-            {a === b ? (
-              <small>그대로</small>
-            ) : (
-              <>
-                <span>→</span>
-                <b>{b}</b>
-              </>
-            )}
-          </div>
-        ))}
-      </div>
-      <p>
-        <b>{target.title}</b> · {target.text}
-      </p>
+              <span>{a}</span>
+              {a === b ? (
+                <small>그대로</small>
+              ) : (
+                <>
+                  <span>→</span>
+                  <b>{b}</b>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+        <p>
+          <b>{target.title}</b> · {target.text}
+        </p>
+      </details>
       <details className="why pairing">
         <summary>
           비율과 용어 읽는 법 <ChevronDown />
@@ -253,9 +258,9 @@ export function Compare({ report }: { report: Report }) {
   const [tab, set] = useState(0)
   return (
     <section className="analysis-panel">
-      <h2>원국과 선택한 운</h2>
+      <h2>태어날 때와 선택한 시기 비교</h2>
       <div role="group" aria-label="분석 항목" className="analysis-tabs">
-        {['변화 비교', '세 관점', '합충형파해', '진술축미'].map((v, i) => (
+        {['변화 요약', '세 관점', '합·충 등', '흙의 역할'].map((v, i) => (
           <button key={v} aria-pressed={tab === i} onClick={() => set(i)}>
             {v}
           </button>
