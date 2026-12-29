@@ -1,0 +1,28 @@
+{
+  "name": "st-fortune",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "calendar": "node scripts/terms.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^6.0.0",
+    "@fontsource/nanum-myeongjo": "^6.0.0",
+    "korean-lunar-calendar": "0.4.0",
+    "lucide-react": "0.563.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "astronomy-engine": "2.1.19",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}
