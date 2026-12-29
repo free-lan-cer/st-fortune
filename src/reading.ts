@@ -41,6 +41,8 @@ type Topic = {
   action: string
   evidence: string[]
   reason?: string
+  plan?: { situation: string; steps: string[]; example: string; check: string }
+  focus?: { period: string; groups: string[]; delta: number; question: string }
 }
 export type Report = {
   version: string
@@ -53,6 +55,9 @@ export type Report = {
     월운?: string
   }
   profile: {
+    strengths?: string[]
+    work?: string
+    watch?: string
     dayPillar?: string
     dayDescription?: string
     dayGround?: string
@@ -86,7 +91,13 @@ export type Report = {
     }
   }[]
   views: { name: string; text: string }[]
-  relations: { label: string; scope: string; reading: string }[]
+  references?: {
+    pattern: { name: string } | null
+    gains: { level: string; 득령: boolean; 득지: boolean; 득세: boolean } | null
+    balance: string[]
+    climateStems: string[]
+  }
+  relations: { kind: string; label: string; scope: string; reading: string }[]
   stores: {
     branch: string
     positions: string[]

@@ -59,6 +59,7 @@ const top = () => window.scrollTo(0, 0)
 function App() {
   const [page, setPage] = useState(location.hash === '#tarot' ? 'tarot' : 'saju')
   const [birth, setBirth] = useState(initial)
+  const [showSaved, toggleSaved] = useState(false)
   const [reading, setReading] = useState<Reading>()
   const [draw, setDraw] = useState<Draw>()
   const [records, setRecords] = useState(getHistory)
@@ -104,6 +105,7 @@ function App() {
   }
   function open(e: Entry) {
     if ('birth' in e) {
+      toggleSaved(false)
       setBirth({ ...e.birth, name: e.name || e.birth.name || '' })
       setReading(calculate(e.birth))
       location.hash = 'saju'
@@ -140,53 +142,77 @@ function App() {
       </header>
       <main>
         <div hidden={page !== 'saju'}>
-          <section className="saved-charts surface" aria-label="저장한 명식">
-            <div className="line">
-              <h2>
+          {reading && (
+            <div className="quick-saved">
+              <button aria-expanded={showSaved} onClick={() => toggleSaved(!showSaved)}>
                 <Bookmark />
-                저장한 명식
-              </h2>
+                저장한 명식 <ChevronDown />
+              </button>
               <button
                 onClick={() => {
                   setBirth(initial)
                   setReading(undefined)
+                  toggleSaved(false)
+                  top()
                 }}
               >
                 새 명식 입력
               </button>
             </div>
-            <small>이 브라우저에 저장돼요. 다른 기기나 주소에서는 따로 저장해 주세요.</small>
-            {records.some((e) => 'birth' in e) ? (
-              <div className="saved-chart-list">
-                {records.map(
-                  (e) =>
-                    'birth' in e && (
-                      <div className="saved-chart" key={e.id}>
-                        <button onClick={() => open(e)}>
-                          <b>{e.name || '저장한 명식'}</b>
-                          <small>
-                            {e.birth.calendar} {e.birth.year}.{e.birth.month}.{e.birth.day} ·{' '}
-                            {e.birth.unknown ? '생시 미상' : e.birth.hour + ':' + (e.birth.minute || '00')}{' '}
-                            · {e.birth.sex}
-                          </small>
-                        </button>
-                        <button
-                          aria-label={(e.name || '명식') + ' 삭제'}
-                          onClick={() => {
-                            if (confirm('저장한 명식을 삭제할까요?'))
-                              persist(records.filter((item) => item.id !== e.id))
-                          }}
-                        >
-                          <Trash2 />
-                        </button>
-                      </div>
-                    ),
+          )}
+          {(!reading || showSaved) && (
+            <section className="saved-charts surface" aria-label="저장한 명식">
+              <div className="line">
+                <h2>
+                  <Bookmark />
+                  저장한 명식
+                </h2>
+                {!reading && (
+                  <button
+                    onClick={() => {
+                      setBirth(initial)
+                      setReading(undefined)
+                    }}
+                  >
+                    새 명식 입력
+                  </button>
                 )}
               </div>
-            ) : (
-              <p>명식을 조회한 뒤 ‘명식 저장’을 누르면 여기에서 바로 열 수 있어요.</p>
-            )}
-          </section>
+              <small>이 브라우저에 저장돼요. 다른 기기나 주소에서는 따로 저장해 주세요.</small>
+              {records.some((e) => 'birth' in e) ? (
+                <div className="saved-chart-list">
+                  {records.map(
+                    (e) =>
+                      'birth' in e && (
+                        <div className="saved-chart" key={e.id}>
+                          <button onClick={() => open(e)}>
+                            <b>{e.name || '저장한 명식'}</b>
+                            <small>
+                              {e.birth.calendar} {e.birth.year}.{e.birth.month}.{e.birth.day} ·{' '}
+                              {e.birth.unknown
+                                ? '생시 미상'
+                                : e.birth.hour + ':' + (e.birth.minute || '00')}{' '}
+                              · {e.birth.sex}
+                            </small>
+                          </button>
+                          <button
+                            aria-label={(e.name || '명식') + ' 삭제'}
+                            onClick={() => {
+                              if (confirm('저장한 명식을 삭제할까요?'))
+                                persist(records.filter((item) => item.id !== e.id))
+                            }}
+                          >
+                            <Trash2 />
+                          </button>
+                        </div>
+                      ),
+                  )}
+                </div>
+              ) : (
+                <p>명식을 조회한 뒤 ‘명식 저장’을 누르면 여기에서 바로 열 수 있어요.</p>
+              )}
+            </section>
+          )}
           {reading ? (
             <Results
               key={JSON.stringify(birth)}
@@ -552,6 +578,7 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
   const { year, month } = selected
   const choose = (y: number) => select({ year: y, month: null })
   const [elapsed, setElapsed] = useState(false)
+  const [sheet, setSheet] = useState(0)
   const ages = r.luck.map((l) => (elapsed ? l.elapsedYear : l.year))
   const remote = useReading(r, ages, selected)
   const names = ['시주', '일주', '월주', '년주']
@@ -566,174 +593,188 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
       <Toolbar back={edit} label="정보 수정" save={save} saveLabel="명식 저장" />
       {b.name?.trim() && <h1 className="reading-name">{b.name.trim()}님의 명식</h1>}
       <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} />
-      <section className="surface panel">
-        <h1>
-          {korean(r.day)}일주 <em>{r.day}</em>
-        </h1>
-        <p>
-          양력 {r.solar} · 음력 {r.lunar} · {b.sex} ·{' '}
-          {b.city === '직접 입력' ? (b.adjust ? b.longitude + '°E' : '한국') : b.city}
-        </p>
-        <p>
-          {b.unknown
-            ? '생시 미상 · 정오로 계산한 대운 추정치'
-            : `출생 ${pad(+b.hour)}:${pad(+b.minute)} · ${b.adjust ? '지역시' : '표준시'} ${r.clock} (${r.delta}분)`}{' '}
-          · 일주 변경 {b.lateZi ? '23' : '00'}시
-        </p>
-        {r.ambiguous && <p role="alert">시계 변경으로 중복되는 시각 중 첫 번째를 적용했어요.</p>}
-        {r.boundary && (
-          <p role="alert">
-            절입일이에요. 정오 기준으로 표시한 년주·월주와 대운이 생시에 따라 달라질 수 있어요.
-          </p>
-        )}
-        <table>
-          <thead>
-            <tr>
-              <th>원국</th>
-              {names.map((n) => (
-                <th key={n}>{n}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {['십성', '천간', '지지', '십성', '지장간', '12운성', '12신살'].map((name, j) => (
-              <tr key={j}>
-                <th>{name}</th>
-                {columns.map((c, i) => (
-                  <td key={i}>
-                    {c
-                      ? [
-                          i === 1 ? '일간' : c.upper,
-                          <Glyph c={c.p[0]} />,
-                          <Glyph c={c.p[1]} />,
-                          c.lower,
-                          c.hidden,
-                          c.stage,
-                          c.star,
-                        ][j]
-                      : '—'}
-                  </td>
+      <section className="surface panel technical">
+        <h2>만세력 상세</h2>
+        <div className="analysis-tabs" role="group" aria-label="만세력 상세 항목">
+          {['명식표', '강약·용신', '대운·세운'].map((label, i) => (
+            <button key={label} aria-pressed={sheet === i} onClick={() => setSheet(i)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {sheet === 0 && (
+          <div>
+            <h1>
+              {korean(r.day)}일주 <em>{r.day}</em>
+            </h1>
+            <p>
+              양력 {r.solar} · 음력 {r.lunar} · {b.sex} ·{' '}
+              {b.city === '직접 입력' ? (b.adjust ? b.longitude + '°E' : '한국') : b.city}
+            </p>
+            <p>
+              {b.unknown
+                ? '생시 미상 · 정오로 계산한 대운 추정치'
+                : `출생 ${pad(+b.hour)}:${pad(+b.minute)} · ${b.adjust ? '지역시' : '표준시'} ${r.clock} (${r.delta}분)`}{' '}
+              · 일주 변경 {b.lateZi ? '23' : '00'}시
+            </p>
+            {r.ambiguous && <p role="alert">시계 변경으로 중복되는 시각 중 첫 번째를 적용했어요.</p>}
+            {r.boundary && (
+              <p role="alert">
+                절입일이에요. 정오 기준으로 표시한 년주·월주와 대운이 생시에 따라 달라질 수 있어요.
+              </p>
+            )}
+            <table>
+              <thead>
+                <tr>
+                  <th>원국</th>
+                  {names.map((n) => (
+                    <th key={n}>{n}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {['십성', '천간', '지지', '십성', '지장간', '12운성', '12신살'].map((name, j) => (
+                  <tr key={j}>
+                    <th>{name}</th>
+                    {columns.map((c, i) => (
+                      <td key={i}>
+                        {c
+                          ? [
+                              i === 1 ? '일간' : c.upper,
+                              <Glyph c={c.p[0]} />,
+                              <Glyph c={c.p[1]} />,
+                              c.lower,
+                              c.hidden,
+                              c.stage,
+                              c.star,
+                            ][j]
+                          : '—'}
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <small>12신살은 일지, 12운성은 일간 기준 · 지장간은 본기부터 표시</small>
-        <h3>오행 분포</h3>
-        <div className="row">
-          {r.counts.map((count, i) => (
-            <span key={i} className={'count e' + i}>
-              {elements[i]} {count}
-            </span>
-          ))}
-        </div>
-        <p>천간과 지지의 대표 오행을 한 글자씩 세었어요.</p>
-        <h3>격국 후보 · {r.pattern.name}</h3>
-        <p>
-          {r.pattern.reason} {b.unknown && '시주에 따라 달라질 수 있어요.'}
-        </p>
-        <h3>합과 충 · 형파해</h3>
-        <div className="chips">
-          {r.relations.map((item) => (
-            <span key={item}>{item}</span>
-          ))}
-          {!r.relations.length && '해당 관계 없음'}
-        </div>
-        <small>글자 조합만 표시하며 삼형은 두 글자도 포함해요.</small>
-      </section>
-      <Insights a={analysis} />
-      <section className="surface panel">
-        <h2>
-          <Compass />
-          대운 · {r.forward ? '순행' : '역행'}
-        </h2>
-        <p>{startText}</p>
-        <div className="seg">
-          {['세는나이', '경과 시간'].map((s, i) => (
-            <button key={s} aria-pressed={elapsed === !!i} onClick={() => setElapsed(!!i)}>
-              {s}
-            </button>
-          ))}
-        </div>
-        <p>
-          {elapsed
-            ? '절입까지 3일을 1년으로 환산하고 월 단위로 반올림한 시작 연도예요.'
-            : '대운수를 정수로 반올림해 세는나이로 표시해요. 최소 1세부터 시작해요.'}
-        </p>
-        <div className="cycles">
-          {r.luck.map((l, i) => (
-            <button
-              key={l.p}
-              aria-pressed={year >= ages[i] && year < ages[i] + 10}
-              onClick={() => choose(ages[i])}
-            >
-              {elapsed ? ages[i] + '년' : l.age + '세'}
-              <Glyph c={l.p[0]} />
-              <Glyph c={l.p[1]} />
-              <small>
-                {l.upper}·{l.lower}
-              </small>
-              {!elapsed && <small>{l.year}년</small>}
-            </button>
-          ))}
-        </div>
-        {flow.decade ? (
-          <PeriodCard label={flow.range} v={flow.decade} />
-        ) : (
-          <p>선택 연도가 위 대운 범위 밖이에요. 대운을 눌러 해당 시기의 해석을 확인하세요.</p>
-        )}
-        <button
-          className="outline see-guide"
-          onClick={() => document.getElementById('guide')?.scrollIntoView()}
-        >
-          선택한 시기의 생활 풀이 보기
-        </button>
-        <div className="line year">
-          <h3>세운 · 월운</h3>
-          <select aria-label="세운 연도" value={year} onChange={(e) => choose(+e.target.value)}>
-            {Array.from({ length: 263 }, (_, i) => (
-              <option key={i} value={1900 + i}>
-                {1900 + i}년
-              </option>
-            ))}
-          </select>
-        </div>
-        {decadeStart && (
-          <div className="years">
-            {Array.from({ length: 10 }, (_, i) => decadeStart + i).map((y) => (
-              <button key={y} aria-pressed={year === y} onClick={() => choose(y)}>
-                {y}
-                <b>{annual(y)}</b>
-              </button>
-            ))}
+              </tbody>
+            </table>
+            <small>12신살은 일지, 12운성은 일간 기준 · 지장간은 본기부터 표시</small>
+            <h3>오행 분포</h3>
+            <div className="row">
+              {r.counts.map((count, i) => (
+                <span key={i} className={'count e' + i}>
+                  {elements[i]} {count}
+                </span>
+              ))}
+            </div>
+            <p>천간과 지지의 대표 오행을 한 글자씩 세었어요.</p>
+            <h3>격국 후보 · {r.pattern.name}</h3>
+            <p>
+              {r.pattern.reason} {b.unknown && '시주에 따라 달라질 수 있어요.'}
+            </p>
+            <h3>합과 충 · 형파해</h3>
+            <div className="chips">
+              {r.relations.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+              {!r.relations.length && '해당 관계 없음'}
+            </div>
+            <small>글자 조합만 표시하며 삼형은 두 글자도 포함해요.</small>
           </div>
         )}
-        <PeriodCard label={year + '년 세운 · 입춘 이후'} v={flow.yearly} />
-        <p>
-          입춘 이후 {annualInfo.p} ({korean(annualInfo.p)}) · {annualInfo.upper} / {annualInfo.lower} ·
-          월운은 각 월 절입 이후 기준이에요. 월을 누르면 해당 생활 풀이로 이동해요.
-        </p>
-        <div className="months">
-          {monthsFor(year).map((m) => {
-            const civil = year + Number(m === 1)
-            const p = monthly(civil, m)
-            return (
-              <button
-                key={m}
-                aria-pressed={month === m}
-                aria-label={civil + '년 ' + m + '월 생활 풀이'}
-                onClick={() => {
-                  select({ year, month: m })
-                  document.getElementById('guide')?.scrollIntoView()
-                }}
-              >
-                {m === 1 ? '다음 해 ' : ''}
-                {m}월<b>{p}</b>
-                {korean(p)}
-              </button>
-            )
-          })}
-        </div>
+        {sheet === 1 && <Insights a={analysis} />}
+        {sheet === 2 && (
+          <div>
+            <h2>
+              <Compass />
+              대운 · {r.forward ? '순행' : '역행'}
+            </h2>
+            <p>{startText}</p>
+            <div className="seg">
+              {['세는나이', '경과 시간'].map((s, i) => (
+                <button key={s} aria-pressed={elapsed === !!i} onClick={() => setElapsed(!!i)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+            <p>
+              {elapsed
+                ? '절입까지 3일을 1년으로 환산하고 월 단위로 반올림한 시작 연도예요.'
+                : '대운수를 정수로 반올림해 세는나이로 표시해요. 최소 1세부터 시작해요.'}
+            </p>
+            <div className="cycles">
+              {r.luck.map((l, i) => (
+                <button
+                  key={l.p}
+                  aria-pressed={year >= ages[i] && year < ages[i] + 10}
+                  onClick={() => choose(ages[i])}
+                >
+                  {elapsed ? ages[i] + '년' : l.age + '세'}
+                  <Glyph c={l.p[0]} />
+                  <Glyph c={l.p[1]} />
+                  <small>
+                    {l.upper}·{l.lower}
+                  </small>
+                  {!elapsed && <small>{l.year}년</small>}
+                </button>
+              ))}
+            </div>
+            {flow.decade ? (
+              <PeriodCard label={flow.range} v={flow.decade} />
+            ) : (
+              <p>선택 연도가 위 대운 범위 밖이에요. 대운을 눌러 해당 시기의 해석을 확인하세요.</p>
+            )}
+            <button
+              className="outline see-guide"
+              onClick={() => document.getElementById('guide')?.scrollIntoView()}
+            >
+              선택한 시기의 생활 풀이 보기
+            </button>
+            <div className="line year">
+              <h3>세운 · 월운</h3>
+              <select aria-label="세운 연도" value={year} onChange={(e) => choose(+e.target.value)}>
+                {Array.from({ length: 263 }, (_, i) => (
+                  <option key={i} value={1900 + i}>
+                    {1900 + i}년
+                  </option>
+                ))}
+              </select>
+            </div>
+            {decadeStart && (
+              <div className="years">
+                {Array.from({ length: 10 }, (_, i) => decadeStart + i).map((y) => (
+                  <button key={y} aria-pressed={year === y} onClick={() => choose(y)}>
+                    {y}
+                    <b>{annual(y)}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+            <PeriodCard label={year + '년 세운 · 입춘 이후'} v={flow.yearly} />
+            <p>
+              입춘 이후 {annualInfo.p} ({korean(annualInfo.p)}) · {annualInfo.upper} / {annualInfo.lower} ·
+              월운은 각 월 절입 이후 기준이에요. 월을 누르면 해당 생활 풀이로 이동해요.
+            </p>
+            <div className="months">
+              {monthsFor(year).map((m) => {
+                const civil = year + Number(m === 1)
+                const p = monthly(civil, m)
+                return (
+                  <button
+                    key={m}
+                    aria-pressed={month === m}
+                    aria-label={civil + '년 ' + m + '월 생활 풀이'}
+                    onClick={() => {
+                      select({ year, month: m })
+                      document.getElementById('guide')?.scrollIntoView()
+                    }}
+                  >
+                    {m === 1 ? '다음 해 ' : ''}
+                    {m}월<b>{p}</b>
+                    {korean(p)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   )

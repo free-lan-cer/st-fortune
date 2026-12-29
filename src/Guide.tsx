@@ -19,7 +19,8 @@ import {
   type Report,
   type Selection,
 } from './reading'
-import type { Reading } from './calendar'
+import { korean, type Reading } from './calendar'
+import { Compare } from './Compare'
 import './guide.css'
 
 const endpoint =
@@ -74,6 +75,7 @@ export function useReading(r: Reading, ages: number[], selection: Selection) {
   const current = state?.body === body && state.attempt === attempt ? state : undefined
   return {
     report: current?.report,
+    profile: state?.report?.profile,
     error: current?.error,
     retry: () => reload((n) => n + 1),
   }
@@ -91,60 +93,78 @@ function Evidence({ items }: { items: string[] }) {
   )
 }
 
-function Detail({ report, topic, pick }: { report: Report; topic: number; pick: (i: number) => void }) {
-  const { overview, profile, timeline, views, relations, stores, topics } = report
-  const chosen = topics[topic]
+function Profile({ profile: p }: { profile: Report['profile'] }) {
+  const [index, pick] = useState(0)
+  const talents = p.talents ?? []
+  const t = talents[index]
+  const day = p.dayPillar ?? p.image.split(' · ')[0]
   return (
-    <>
-      <section className="beginner day-intro">
-        <small>나의 일주</small>
-        <h2>
-          {profile.dayPillar ?? profile.image.split(' · ')[0]} · {profile.image.split(' · ')[1]}
-        </h2>
-        <p>{profile.dayDescription ?? profile.question}</p>
-        {profile.dayGround && <p>{profile.dayGround}</p>}
-      </section>
-      <section className="beginner">
-        <h2>기질과 적성</h2>
-        <p>{profile.trait}</p>
-        <p>{profile.aptitude}</p>
-        <h3>재능을 발휘하는 방식</h3>
-        {profile.talents?.length ? (
-          profile.talents.map((t) => (
-            <article className="talent" key={t.name}>
-              <h4>{t.title}</h4>
-              <p>{t.text}</p>
-              <p>{t.practice}</p>
-              <details className="pairing why">
-                <summary>
-                  {t.name} · 성립 조건과 근거 <ChevronDown />
-                </summary>
-                <p>
-                  {t.status}. {t.condition}
-                </p>
-                <Evidence items={t.evidence} />
-              </details>
-            </article>
-          ))
-        ) : (
-          <p>
-            이 명식에서는 특정 조합의 이름을 서둘러 붙이기보다 위의 월주 강점을 실제 활동에서 확인해 봐요.
-          </p>
-        )}
-      </section>
-      <div className="guide-overview">
-        <small>
-          {timeline
-            .slice(1)
-            .map((t) => t.label + ' ' + t.pillar)
-            .join('　·　')}
-        </small>
-        <h2>{overview.title}</h2>
-        <p>{overview.text}</p>
+    <section className="day-intro">
+      <small>나의 일주</small>
+      <h2>
+        {korean(day)}일주 <em>{day}</em>
+        <span>{p.image.split(' · ')[1]}</span>
+      </h2>
+      <details className="why pairing">
+        <summary>
+          일주 풀이 <ChevronDown />
+        </summary>
+        <p>{p.dayDescription ?? p.question}</p>
+        <p>{p.dayGround}</p>
+      </details>
+      <div className="traits">
+        <h3>기질과 적성</h3>
+        <dl>
+          <dt>기질</dt>
+          <dd>{p.strengths?.join(' · ') ?? p.trait}</dd>
+          <dt>적성</dt>
+          <dd>{p.work ?? p.aptitude}</dd>
+        </dl>
         <details className="pairing why">
           <summary>
-            명리 근거 보기 <ChevronDown />
+            {t ? '재능 ' + talents.length + '가지와 기질 자세히 보기' : '기질 자세히 보기'} <ChevronDown />
           </summary>
+          <p>
+            {p.trait} {p.watch}
+          </p>
+          {t && (
+            <>
+              <select value={index} aria-label="재능 선택" onChange={(e) => pick(Number(e.target.value))}>
+                {talents.map((item, i) => (
+                  <option key={item.name} value={i}>
+                    {item.name} · {item.title}
+                  </option>
+                ))}
+              </select>
+              <h4>{t.title}</h4>
+              <p>
+                {t.text} {t.practice}
+              </p>
+              <small>
+                {t.status} · {t.condition}
+              </small>
+              <Evidence items={t.evidence} />
+            </>
+          )}
+        </details>
+      </div>
+    </section>
+  )
+}
+
+function Detail({ report, topic, pick }: { report: Report; topic: number; pick: (n: number) => void }) {
+  const { overview, topics } = report
+  const chosen = topics[topic]
+  const { plan, focus } = chosen
+  return (
+    <>
+      <div className="guide-overview">
+        <b>{overview.title}</b>
+        <details className="why pairing">
+          <summary>
+            전체 흐름 <ChevronDown />
+          </summary>
+          <p>{overview.text}</p>
           <Evidence items={overview.evidence} />
         </details>
       </div>
@@ -160,129 +180,53 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
         })}
       </div>
       <article className="topic" aria-live="polite">
-        <small>{chosen.name}</small>
         <h3>{chosen.title}</h3>
+        {focus && (
+          <p className="focus-question">
+            <b>{focus.period === '월운' ? '이달' : '이 해'}의 질문</b>
+            {focus.question}
+          </p>
+        )}
         <dl>
           <dt>기회</dt>
           <dd>{chosen.opportunity}</dd>
           <dt>주의</dt>
           <dd>{chosen.caution}</dd>
         </dl>
-        <p className="practice">
-          <b>해볼 일</b>
-          {chosen.action}
-        </p>
+        {plan ? (
+          <div className="plan">
+            <h4>{plan.situation}</h4>
+            <ol>
+              {plan.steps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+            <div className="example">
+              <b>예시</b>
+              {plan.example}
+            </div>
+            <p>
+              <b>다음 판단</b> {plan.check}
+            </p>
+          </div>
+        ) : (
+          <p>{chosen.action}</p>
+        )}
         <details className="pairing why" key={chosen.key}>
           <summary>
             이렇게 읽은 이유 <ChevronDown />
           </summary>
-          {chosen.reason && <p>{chosen.reason}</p>}
+          {focus && focus.groups.length > 0 && (
+            <p>
+              {focus.period}을 더했을 때 직전 단계보다 {focus.groups.join('·')} 비중이 {focus.delta}%p 늘어
+              이 주제를 질문에 반영했어요.
+            </p>
+          )}
+          <p>{chosen.reason}</p>
           <Evidence items={chosen.evidence} />
         </details>
       </article>
-      <details className="guide-section">
-        <summary>
-          원국과 선택한 운의 차이 <ChevronDown />
-        </summary>
-        <p>태어난 계절을 기준으로 운을 하나씩 더했어요. 비율은 나를 돕는 기운인 비겁과 인성의 합이에요.</p>
-        <div className="guide-stages">
-          {timeline.map((t) => (
-            <div key={t.label}>
-              <div className="guide-heading">
-                <b>
-                  {t.label} {t.pillar}
-                </b>
-                <em>
-                  {t.state.support}% · {t.state.level}
-                </em>
-              </div>
-              <div className="guide-meter">
-                <i style={{ width: t.state.support + '%' }} />
-              </div>
-              <small>
-                {t.state.climate}
-                {t.gods && '　/　' + t.gods}
-              </small>
-              {t.text && (
-                <>
-                  <h4>{t.title}</h4>
-                  <p>{t.text}</p>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-        <small>
-          원국에 대운 20, 세운 14, 월운 8의 가중치를 차례로 더해 비중을 다시 구해요. 월운의 계절은 40%만
-          더해요. 월하의 비교용 기준이며 운이 원국을 바꾼다는 뜻은 아니에요.
-        </small>
-      </details>
-      <details className="guide-section">
-        <summary>
-          격국·억부·조후를 함께 보면 <ChevronDown />
-        </summary>
-        {views.map((v) => (
-          <div key={v.name}>
-            <h4>{v.name}</h4>
-            <p>{v.text}</p>
-          </div>
-        ))}
-        <small>
-          격국은 월령과 투출, 억부는 일간을 돕고 쓰는 힘, 조후는 한난조습을 중심으로 봐요. 아래 기본 명식의
-          간이 기준과 다를 수 있어요.
-        </small>
-      </details>
-      <details className="guide-section">
-        <summary>
-          합·충·형·파·해와 진술축미 <ChevronDown />
-        </summary>
-        <p>원국과 선택한 운에서 만나는 자리예요. 합이 생겨도 원래 오행은 그대로 두었어요.</p>
-        {timeline
-          .slice()
-          .reverse()
-          .map((t) => {
-            const list = relations.filter((rel) => rel.scope === t.label)
-            return (
-              list.length > 0 && (
-                <div key={t.label}>
-                  <h4>
-                    {t.label} {t.pillar}
-                  </h4>
-                  {list.map((rel) => (
-                    <details className="pairing" key={rel.label}>
-                      <summary>
-                        {rel.label}
-                        <ChevronDown />
-                      </summary>
-                      <p>{rel.reading}</p>
-                    </details>
-                  ))}
-                </div>
-              )
-            )
-          })}
-        {!relations.length && <p>이 기준에서 별도로 짚을 관계가 없어요.</p>}
-        {stores.length > 0 && (
-          <>
-            <h4>진·술·축·미가 품은 기운</h4>
-            <small>묘고는 기운을 저장하는 모습에 빗댄 표현이에요. 실제 재산의 크기와는 구별해요.</small>
-            {stores.map((s) => (
-              <div className="soil" key={s.branch}>
-                <b>
-                  {s.branch} · {s.store}　{s.season}
-                </b>
-                <small>
-                  {s.positions.join('·')}　/　{s.hidden}
-                </small>
-                <p>
-                  ‘{s.image}’의 모습이에요. {s.action}
-                </p>
-              </div>
-            ))}
-          </>
-        )}
-      </details>
-      <small className="guide-notice">{report.notice}</small>
+      <Compare report={report} />
     </>
   )
 }
@@ -297,66 +241,69 @@ type GuideProps = {
 export function Guide({
   selected,
   select,
-  remote: { report, error, retry },
+  remote: { report, profile, error, retry },
   elapsed,
   boundary,
 }: GuideProps) {
   const [topic, pick] = useState(0)
   const { year, month } = selected
   return (
-    <section className="panel surface guide" id="guide">
-      <div className="guide-heading">
-        <h2>
-          <Compass />
-          생활 풀이
-        </h2>
-        <button className="back-now" onClick={() => select(currentWindow())}>
-          <RefreshCw />
-          현재 절기
-        </button>
+    <section className="panel surface guide">
+      {profile && <Profile profile={profile} />}
+      <div id="guide">
+        <div className="guide-heading">
+          <h2>
+            <Compass />
+            생활 풀이
+          </h2>
+          <button className="back-now" onClick={() => select(currentWindow())}>
+            <RefreshCw />
+            현재 절기
+          </button>
+        </div>
+        <div className="guide-controls">
+          <select
+            aria-label="풀이 세운"
+            value={year}
+            onChange={(e) => {
+              const year = Number(e.target.value)
+              select({ year, month: year === 2162 && month === 1 ? null : month })
+            }}
+          >
+            {Array.from({ length: 263 }, (_, i) => (
+              <option key={i} value={1900 + i}>
+                {1900 + i}년 세운
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="풀이 월운"
+            value={month ?? 0}
+            onChange={(e) => select({ year, month: Number(e.target.value) || null })}
+          >
+            <option value={0}>한 해 전체</option>
+            {monthsFor(year).map((m) => (
+              <option key={m} value={m}>
+                {m === 1 ? '이듬해 ' : ''}
+                {m}월 · {jie[m - 1]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <small>
+          {periodLabel(selected)}　/　대운은 {elapsed ? '경과 시간' : '세는나이'} 기준
+        </small>
+        {boundary && (
+          <p className="uncertain">
+            절입일에 태어나 생시에 따라 연주·월주·대운이 달라질 수 있어요. 정오 기준의 잠정 풀이예요.
+          </p>
+        )}
+        {report?.notes.map((n) => (
+          <p className="uncertain" key={n}>
+            {n}
+          </p>
+        ))}
       </div>
-      <div className="guide-controls">
-        <select
-          aria-label="풀이 세운"
-          value={year}
-          onChange={(e) => {
-            const year = Number(e.target.value)
-            select({ year, month: year === 2162 && month === 1 ? null : month })
-          }}
-        >
-          {Array.from({ length: 263 }, (_, i) => (
-            <option key={i} value={1900 + i}>
-              {1900 + i}년 세운
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="풀이 월운"
-          value={month ?? 0}
-          onChange={(e) => select({ year, month: Number(e.target.value) || null })}
-        >
-          <option value={0}>한 해 전체</option>
-          {monthsFor(year).map((m) => (
-            <option key={m} value={m}>
-              {m === 1 ? '이듬해 ' : ''}
-              {m}월 · {jie[m - 1]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <small>
-        {periodLabel(selected)}　/　대운은 {elapsed ? '경과 시간' : '세는나이'} 기준
-      </small>
-      {boundary && (
-        <p className="uncertain">
-          절입일에 태어나 생시에 따라 연주·월주·대운이 달라질 수 있어요. 정오 기준의 잠정 풀이예요.
-        </p>
-      )}
-      {report?.notes.map((n) => (
-        <p className="uncertain" key={n}>
-          {n}
-        </p>
-      ))}
       {report ? (
         <Detail report={report} topic={topic} pick={pick} />
       ) : error ? (
