@@ -46,7 +46,7 @@ import {
 } from './calendar'
 import { shuffle, spreads, nameOf, ratios, promptFor, type Spread, type Draw } from './tarot'
 
-type Entry = { id: number; birth: Birth } | { id: number; draw: Draw }
+type Entry = { id: number; birth: Birth; name?: string } | { id: number; draw: Draw }
 const storageKey = 'wolha-history-v1'
 function getHistory(): Entry[] {
   try {
@@ -89,8 +89,19 @@ function App() {
     }
   }
   function save() {
-    const entry = page === 'saju' ? { id: Date.now(), birth } : { id: Date.now(), draw: draw! }
-    if (persist([entry, ...records].slice(0, 50))) notify('이 브라우저에 저장했어요.')
+    let name = ''
+    if (page === 'saju') {
+      const value = window.prompt('저장할 명식의 이름을 입력해 주세요.', '나의 명식')
+      if (value === null) return
+      name = value.trim().slice(0, 30) || '나의 명식'
+    }
+    const entry =
+      page === 'saju' ? { id: Date.now(), birth: { ...birth }, name } : { id: Date.now(), draw: draw! }
+    const rest =
+      page === 'saju'
+        ? records.filter((e) => !('birth' in e) || JSON.stringify(e.birth) !== JSON.stringify(birth))
+        : records
+    if (persist([entry, ...rest].slice(0, 50))) notify('이 브라우저에 저장했어요.')
   }
   function open(e: Entry) {
     if ('birth' in e) {
@@ -130,6 +141,53 @@ function App() {
       </header>
       <main>
         <div hidden={page !== 'saju'}>
+          <section className="saved-charts surface" aria-label="저장한 명식">
+            <div className="line">
+              <h2>
+                <Bookmark />
+                저장한 명식
+              </h2>
+              <button
+                onClick={() => {
+                  setBirth(initial)
+                  setReading(undefined)
+                }}
+              >
+                새 명식 입력
+              </button>
+            </div>
+            <small>이 브라우저에 저장돼요. 다른 기기나 주소에서는 따로 저장해 주세요.</small>
+            {records.some((e) => 'birth' in e) ? (
+              <div className="saved-chart-list">
+                {records.map(
+                  (e) =>
+                    'birth' in e && (
+                      <div className="saved-chart" key={e.id}>
+                        <button onClick={() => open(e)}>
+                          <b>{e.name || '저장한 명식'}</b>
+                          <small>
+                            {e.birth.calendar} {e.birth.year}.{e.birth.month}.{e.birth.day} ·{' '}
+                            {e.birth.unknown ? '생시 미상' : e.birth.hour + ':' + (e.birth.minute || '00')}{' '}
+                            · {e.birth.sex}
+                          </small>
+                        </button>
+                        <button
+                          aria-label={(e.name || '명식') + ' 삭제'}
+                          onClick={() => {
+                            if (confirm('저장한 명식을 삭제할까요?'))
+                              persist(records.filter((item) => item.id !== e.id))
+                          }}
+                        >
+                          <Trash2 />
+                        </button>
+                      </div>
+                    ),
+                )}
+              </div>
+            ) : (
+              <p>명식을 조회한 뒤 ‘명식 저장’을 누르면 여기에서 바로 열 수 있어요.</p>
+            )}
+          </section>
           {reading ? (
             <Results
               key={JSON.stringify(birth)}
@@ -195,7 +253,7 @@ function App() {
             <div className="line entry" key={e.id}>
               <button onClick={() => open(e)}>
                 {'birth' in e
-                  ? `사주 · ${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.city}`
+                  ? `${e.name || '사주'} · ${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.city}`
                   : `타로 · ${e.draw.spread} · ${e.draw.question || '질문 없음'}`}
                 <small>{new Date(e.id).toLocaleString('ko-KR')}</small>
               </button>
@@ -443,7 +501,17 @@ function Prompt({ value }: { value: string }) {
     </section>
   )
 }
-function Toolbar({ back, label, save }: { back: () => void; label: string; save: () => void }) {
+function Toolbar({
+  back,
+  label,
+  save,
+  saveLabel = '기록 저장',
+}: {
+  back: () => void
+  label: string
+  save: () => void
+  saveLabel?: string
+}) {
   return (
     <div className="line toolbar">
       <button onClick={back}>
@@ -452,7 +520,7 @@ function Toolbar({ back, label, save }: { back: () => void; label: string; save:
       </button>
       <button onClick={save}>
         <Bookmark />
-        기록 저장
+        {saveLabel}
       </button>
     </div>
   )
@@ -481,7 +549,7 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
   const startText = `${r.pivot} ${r.pivotTime} 기준 · 만 ${Math.floor(r.ageMonths / 12)}년 ${r.ageMonths % 12}개월 후 (${r.start}경)`
   return (
     <div className="stack">
-      <Toolbar back={edit} label="정보 수정" save={save} />
+      <Toolbar back={edit} label="정보 수정" save={save} saveLabel="명식 저장" />
       <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} />
       <section className="surface panel">
         <h1>
