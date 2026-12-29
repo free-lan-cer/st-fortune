@@ -1037,3 +1037,10 @@ textarea {
     padding: 16px;
   }
 }
+.birth-name {
+  margin-top: 10px;
+}
+.reading-name {
+  font-size: 24px;
+  padding: 0 4px;
+}

@@ -51,6 +51,7 @@ export const cities: Record<string, number> = {
   울릉: 130.905,
 }
 export type Birth = {
+  name?: string
   year: string
   month: string
   day: string

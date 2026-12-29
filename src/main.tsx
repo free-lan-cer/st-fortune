@@ -89,23 +89,22 @@ function App() {
     }
   }
   function save() {
-    let name = ''
-    if (page === 'saju') {
-      const value = window.prompt('저장할 명식의 이름을 입력해 주세요.', '나의 명식')
-      if (value === null) return
-      name = value.trim().slice(0, 30) || '나의 명식'
-    }
+    const name = birth.name?.trim().slice(0, 30) || '나의 명식'
     const entry =
       page === 'saju' ? { id: Date.now(), birth: { ...birth }, name } : { id: Date.now(), draw: draw! }
     const rest =
       page === 'saju'
-        ? records.filter((e) => !('birth' in e) || JSON.stringify(e.birth) !== JSON.stringify(birth))
+        ? records.filter(
+            (e) =>
+              !('birth' in e) ||
+              Object.keys(initial).some((k) => e.birth[k as keyof Birth] !== birth[k as keyof Birth]),
+          )
         : records
     if (persist([entry, ...rest].slice(0, 50))) notify('이 브라우저에 저장했어요.')
   }
   function open(e: Entry) {
     if ('birth' in e) {
-      setBirth(e.birth)
+      setBirth({ ...e.birth, name: e.name || e.birth.name || '' })
       setReading(calculate(e.birth))
       location.hash = 'saju'
     } else {
@@ -343,6 +342,21 @@ function Form({ b, set, show }: { b: Birth; set: (b: Birth) => void; show: (r: R
           출생 정보
         </h2>
         <div className="group">
+          <label htmlFor="birth-name">
+            <UserRound />
+            이름 · 별칭
+          </label>
+          <input
+            id="birth-name"
+            className="birth-name"
+            autoComplete="off"
+            maxLength={30}
+            placeholder="실명 대신 별칭을 써도 좋아요"
+            value={b.name || ''}
+            onChange={(e) => change({ name: e.target.value })}
+          />
+        </div>
+        <div className="group">
           <div className="line">
             <strong>
               <CalendarDays />
@@ -550,6 +564,7 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
   return (
     <div className="stack">
       <Toolbar back={edit} label="정보 수정" save={save} saveLabel="명식 저장" />
+      {b.name?.trim() && <h1 className="reading-name">{b.name.trim()}님의 명식</h1>}
       <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} />
       <section className="surface panel">
         <h1>
