@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { pairs, pct, poles, type Stage, type Estimate } from './personality'
+import { pairs, pct, poles, domains, type Stage, type Estimate } from './personality'
 
 export function StemBreakdown({ sources, stage }: { sources: Estimate['sources']; stage: Stage }) {
   const main = stage.mainOnly
@@ -52,8 +52,9 @@ export function StemBreakdown({ sources, stage }: { sources: Estimate['sources']
       <p className="ms-caption">마지막 열이 실제 풀이에 쓴 값이에요. 반대쪽 비율은 100%에서 빼면 돼요.</p>
       <h3>어떤 글자가 얼마나 들어갔을까?</h3>
       <p>
-        월지에 가중치 30을 두고, 지장간이 셋이면 본기부터 60·30·10%, 둘이면 70·30%, 하나면 100%로 나눴어요.
-        일간은 십성을 정하는 기준으로만 썼어요.
+        월지 30, 월간 24를 기본 비중으로 두고 다른 자리와 함께 봐요. 지장간은 본기부터 60·30·10% 또는
+        70·30%로 시작해요. 원국에서 같은 글자가 천간에 드러나고 지장간에도 뿌리를 두면 1.25배로 반영해요.
+        지지 안의 비율은 다시 합계 100%로 맞춰요.
       </p>
       <p className="ms-caption">
         괄호는 한 지지 안의 배분율, 오른쪽은 선택한 단계 전체에서의 비중이에요. 반올림으로 합계가 조금
@@ -74,19 +75,64 @@ export function StemBreakdown({ sources, stage }: { sources: Estimate['sources']
                 <div>
                   <span>
                     천간 {row.pillar[0]} {row.upper}
+                    {row.activated && row.stemWeight > 0 ? ' · 뿌리 있음' : ''}
                   </span>
                   <span>{row.stemWeight ? weight(row.stemWeight) : '기준'}</span>
                 </div>
                 {row.hidden.map((h) => (
                   <div key={h.stem}>
                     <span>
-                      {row.pillar[1]} 속 {h.stem} {h.god} ({h.percent}%)
+                      {row.pillar[1]} 속 {h.stem} {h.god} ({h.percent}%){h.activated ? ' · 투간' : ''}
                     </span>
                     <span>{weight(h.weight)}</span>
                   </div>
                 ))}
               </div>
             ))}
+            {s.axisEvidence && (
+              <details className="ms-axis-evidence">
+                <summary>
+                  성격 축마다 달라지는 반영 비중
+                  <ChevronDown />
+                </summary>
+                <p>
+                  생활에서 자원을 관리하는 모습과 생각을 받아들이는 방식을 각각 살펴봐요. 내외향·정보
+                  처리에는 인성, 결정·일정에는 재성과 관성을 더 반영했어요.
+                </p>
+                {s.axisEvidence.map((axis, i) => (
+                  <div key={axis.pair}>
+                    <h3>{domains[i]}</h3>
+                    <table className="ms-stem-table">
+                      <caption>
+                        {s.label} · {axis.pair} 계산
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th>십성</th>
+                          <th>축 가중</th>
+                          <th>이 축 비중</th>
+                          <th>{axis.pair[0]} 기준값</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {axis.gods.map((g) => (
+                          <tr key={g.god}>
+                            <th scope="row">{g.god}</th>
+                            <td>{g.relevance}배</td>
+                            <td>{pct(g.percent)}</td>
+                            <td>{g.coordinate}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+                <p className="ms-caption">
+                  각 축의 기준값을 이 축 비중대로 평균한 값이에요. 축 가중과 기준값은 my star에서 설정한
+                  해석 가설이에요.
+                </p>
+              </details>
+            )}
             <small>{s.scores.map((v, i) => pairs[i][0] + ' ' + pct(v)).join(' · ')}</small>
           </div>
         )

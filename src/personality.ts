@@ -78,6 +78,7 @@ export type Stage = {
   scores: number[]
 }
 export type Estimate = {
+  method?: string
   stages: Stage[]
   sources: {
     label: string
@@ -85,14 +86,19 @@ export type Estimate = {
     dominant: string
     note: string
     scores: number[]
+    axisEvidence?: {
+      pair: string
+      gods: { god: string; percent: number; coordinate: number; relevance: number }[]
+    }[]
     total?: number
     rows?: {
       name: string
       pillar: string
       upper: string
+      activated?: boolean
       stemWeight: number
       branchWeight: number
-      hidden: { stem: string; god: string; percent: number; weight: number }[]
+      hidden: { stem: string; god: string; percent: number; weight: number; activated?: boolean }[]
     }[]
   }[]
 }
