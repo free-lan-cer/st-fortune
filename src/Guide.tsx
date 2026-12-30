@@ -152,7 +152,7 @@ function Profile({ profile: p }: { profile: Report['profile'] }) {
 }
 
 function Detail({ report, topic, pick }: { report: Report; topic: number; pick: (n: number) => void }) {
-  const { overview, topics } = report
+  const { topics } = report
   const chosen = topics[topic]
   const { plan, focus } = chosen
   return (
@@ -206,12 +206,6 @@ function Detail({ report, topic, pick }: { report: Report; topic: number; pick: 
           <Evidence items={chosen.evidence} />
         </details>
       </article>
-      <Compare report={report} />
-      <details className="pairing why">
-        <summary>선택한 시기의 전체 흐름 <ChevronDown /></summary>
-        <p><b>{overview.title}</b> {overview.text}</p>
-        <Evidence items={overview.evidence} />
-      </details>
     </>
   )
 }
@@ -222,6 +216,7 @@ type GuideProps = {
   remote: ReturnType<typeof useReading>
   elapsed: boolean
   boundary: boolean
+  decadeStart?: number
 }
 export function Guide({
   selected,
@@ -229,17 +224,18 @@ export function Guide({
   remote: { report, profile, error, retry },
   elapsed,
   boundary,
+  decadeStart,
 }: GuideProps) {
   const [topic, pick] = useState(0)
   const { year, month } = selected
   return (
     <section className="panel surface guide">
       {profile && <Profile profile={profile} />}
-      <div id="guide">
+      <div>
         <div className="guide-heading">
           <h2>
             <Compass />
-            시기별 생활 조언
+            대운·세운 풀이
           </h2>
           <button className="back-now" onClick={() => select(currentWindow())}>
             <RefreshCw />
@@ -291,7 +287,13 @@ export function Guide({
         ))}
       </div>
       {report ? (
-        <Detail report={report} topic={topic} pick={pick} />
+        <>
+          <Compare report={report} decadeStart={decadeStart} />
+          <section id="guide" className="life-reading">
+            <h2>시기별 생활 조언</h2>
+            <Detail report={report} topic={topic} pick={pick} />
+          </section>
+        </>
       ) : error ? (
         <div role="status" className="guide-failure">
           <p>{error}</p>

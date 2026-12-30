@@ -364,10 +364,6 @@
   border-radius: 12px;
   font-size: 15px;
 }
-.shift em {
-  margin-left: 8px;
-  white-space: nowrap;
-}
 .guide .shift p {
   margin: 5px 0 0;
   font-size: 14px;
@@ -523,4 +519,32 @@
 }
 .plan-example .example {
   margin: 6px 0;
+}
+
+.shift h3 {
+  margin: 0 0 9px;
+  font-size: 17px;
+  color: #fff3dd;
+}
+.guide .shift p {
+  line-height: 1.7;
+}
+.guide .shift .period-action {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.period-action b {
+  display: block;
+  color: var(--gold);
+  font-size: 13px;
+}
+.life-reading {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  scroll-margin-top: 12px;
+}
+.life-reading h2 {
+  margin-bottom: 12px;
 }

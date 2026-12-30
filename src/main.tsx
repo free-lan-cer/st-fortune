@@ -546,7 +546,7 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
     <div className="stack">
       <Toolbar back={edit} label="정보 수정" save={save} saveLabel="명식 저장" />
       {b.name?.trim() && <h1 className="reading-name">{b.name.trim()}님의 명식</h1>}
-      <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} />
+      <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} decadeStart={decadeStart} />
       <section className="surface panel technical">
         <h2>만세력 상세</h2>
         <div className="analysis-tabs" role="group" aria-label="만세력 상세 항목">

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { Report } from './reading'
+import { korean } from './calendar'
+import { periodAdvice, periodBridge } from './periodAdvice'
 
 type Stage = Report['timeline'][number]
 const roles: Record<string, string> = {
@@ -9,13 +11,6 @@ const roles: Record<string, string> = {
   재성: '돈·관리',
   관성: '책임·기준',
   인성: '학습·회복',
-}
-const interpretations: Record<string, string> = {
-  비겁: '혼자 정할 일과 사람들과 나눌 일에 주목해요.',
-  식상: '익힌 것을 말이나 결과물로 보여 주는 활동에 주목해요.',
-  재성: '시간과 돈을 들인 만큼 무엇이 남는지 살펴봐요.',
-  관성: '새로 맡는 책임에 맞춰 권한도 늘어나는지 확인해요.',
-  인성: '배우는 시간과 쉬는 시간을 어디서 확보할지 살펴봐요.',
 }
 function difference(n: number) {
   return (n > 0 ? '+' : '') + Number(n.toFixed(1)) + '%p'
@@ -39,17 +34,20 @@ const linkNames: Record<string, string> = {
   해: '엇갈린 전제',
   반복: '익숙한 주제',
 }
-const titleFor: Record<string, string> = {
-  비겁: '나와 동료',
-  식상: '표현과 생산',
-  재성: '자원 관리',
-  관성: '책임과 기준',
-  인성: '배움과 회복',
-}
-function Comparison({ timeline }: { timeline: Stage[] }) {
-  const [stage, set] = useState('선택한 운')
-  const baseline = timeline[0].state
-  const target = timeline.find((t) => t.label === stage) ?? timeline[timeline.length - 1]
+function PeriodReading({
+  report,
+  decadeStart,
+}: {
+  report: Report
+  decadeStart?: number
+}) {
+  const [stage, set] = useState('세운')
+  const { timeline, period } = report
+  const target = timeline.find((t) => t.label === stage)
+    ?? timeline.find((t) => t.label === '세운')
+    ?? timeline[1]
+  const previous = timeline[timeline.indexOf(target) - 1]
+  const baseline = previous.state
   const now = target.state
   const rows = Object.keys(roles).map((key) => ({
     key,
@@ -57,40 +55,44 @@ function Comparison({ timeline }: { timeline: Stage[] }) {
     b: now.groups[key],
     delta: Math.round((now.groups[key] - baseline.groups[key]) * 10) / 10,
   }))
-  const strongest = Math.max(...rows.map((v) => v.a))
-  const original = rows.filter((v) => v.a === strongest).map((v) => titleFor[v.key])
-  const max = Math.max(...rows.map((v) => v.delta))
-  const peaks = rows.filter((v) => v.delta === max && max > 0)
-  const layer = timeline.slice(1, timeline.indexOf(target) + 1)
+  const advice = periodAdvice(target.label, target.gods)
+  const bridge = periodBridge(previous.gods, target.gods)
+  const links = report.relations.filter((rel) => rel.scope === target.label)
+  function caption(label: string) {
+    if (label === '대운') return decadeStart === undefined ? '10년 흐름' : `${decadeStart}–${decadeStart + 9}년`
+    if (label === '세운') return `${period.solarYear}년 입춘 기준`
+    return `${period.year}년 ${period.month}월 절기`
+  }
   return (
     <div className="compare">
-      <div className="stage-picks" role="group" aria-label="원국과 비교할 단계">
+      <div className="stage-picks" role="group" aria-label="풀이할 시기">
         {timeline.slice(1).map((t) => (
           <button key={t.label} aria-pressed={target === t} onClick={() => set(t.label)}>
-            <b>
-              {t.label} {t.pillar}
-            </b>
-            <small>{scopeNames[t.label]}</small>
+            <b>{t.label} {korean(t.pillar)}</b>
+            <small>{caption(t.label)}</small>
           </button>
         ))}
       </div>
-      <small>태어날 때의 구성에 {layer.map((t) => scopeNames[t.label]).join(' · ')} 흐름을 더해 비교해요.</small>
-      <div className="shift">
-        <p>태어날 때는 <strong>{original.join(' · ')}</strong> 비중이 가장 커요.</p>
-        {peaks.length ? (
-          <>
-            <b>{peaks.map((v) => titleFor[v.key]).join(' · ')} 비중이 가장 많이 늘어요</b>
-            <p>{interpretations[peaks[0].key]}</p>
-          </>
-        ) : (
-          '표시한 비중에 변화가 없어요.'
+      <article className="shift" aria-live="polite">
+        <h3>{target.title}</h3>
+        <p>{advice?.explanation ?? target.text}</p>
+        {bridge && (
+          <details className="pairing why">
+            <summary>{previous.label}에서 이어지는 흐름 <ChevronDown /></summary>
+            <p><b>{previous.title}</b> · {bridge}</p>
+          </details>
         )}
-      </div>
+        {advice && (
+          <p className="period-action">
+            <b>{target.label === '대운' ? '길게 가져갈 방향' : '지금 해볼 일'}</b> {advice.action}
+          </p>
+        )}
+      </article>
       <details className="comparison-numbers pairing why" key={target.label}>
         <summary>수치와 명리 근거 보기 <ChevronDown /></summary>
-        <div className="group-chart" role="table" aria-label="원국 대비 십성별 비중 변화">
+        <div className="group-chart" role="table" aria-label="직전 단계와 십성 비중 비교">
           <div role="row">
-            {['생활 주제', '원국', target.label + '까지', '차이'].map((v) => (
+            {['생활 주제', previous.label, target.label + ' 반영', '차이'].map((v) => (
               <span role="columnheader" key={v}>
                 {v}
               </span>
@@ -139,8 +141,11 @@ function Comparison({ timeline }: { timeline: Stage[] }) {
           ))}
         </div>
         <p>
-          <b>{target.title}</b> · {target.text}
+          <b>{target.label} {target.pillar}</b> · 천간과 지지의 중심 기운을 {target.gods}으로 읽어요.
         </p>
+        {links.map((rel) => (
+          <p key={rel.label}><b>{rel.label}</b> · {rel.reading}</p>
+        ))}
       </details>
       <details className="why pairing">
         <summary>
@@ -254,28 +259,21 @@ function Earth({ report }: { report: Report }) {
   )
 }
 
-export function Compare({ report }: { report: Report }) {
+export function Compare({ report, decadeStart }: { report: Report; decadeStart?: number }) {
   const [tab, set] = useState(0)
   return (
-    <section className="analysis-panel">
-      <h2>태어날 때와 선택한 시기 비교</h2>
-      <div role="group" aria-label="분석 항목" className="analysis-tabs">
-        {['변화 요약', '세 관점', '합·충 등', '흙의 역할'].map((v, i) => (
-          <button key={v} aria-pressed={tab === i} onClick={() => set(i)}>
-            {v}
-          </button>
-        ))}
-      </div>
-      {tab === 0 ? (
-        <Comparison timeline={report.timeline} />
-      ) : tab === 1 ? (
-        <Lenses report={report} />
-      ) : tab === 2 ? (
-        <Links report={report} />
-      ) : (
-        <Earth report={report} />
-      )}
-      <small className="guide-notice">{report.notice}</small>
+    <section className="period-reading" aria-label="대운·세운 풀이">
+      <PeriodReading report={report} decadeStart={decadeStart} />
+      <details className="pairing why">
+        <summary>명리 관점 더 보기 <ChevronDown /></summary>
+        <div role="group" aria-label="분석 항목" className="analysis-tabs">
+          {['세 관점', '합·충 등', '흙의 역할'].map((v, i) => (
+            <button key={v} aria-pressed={tab === i} onClick={() => set(i)}>{v}</button>
+          ))}
+        </div>
+        {tab === 0 ? <Lenses report={report} /> : tab === 1 ? <Links report={report} /> : <Earth report={report} />}
+        <small className="guide-notice">{report.notice}</small>
+      </details>
     </section>
   )
 }
