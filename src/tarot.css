@@ -1,0 +1,285 @@
+.tarot.stack {
+  gap: 12px;
+}
+.tarot .line h1,
+.reading-title h1 {
+  font: 700 24px/1.35 var(--serif);
+}
+.tarot .spreads button {
+  height: 36px;
+}
+.tarot .options summary {
+  padding-block: 3px;
+}
+.tarot > input,
+.tarot .row input {
+  height: 42px;
+}
+.tarot .deck {
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 7px;
+}
+.tarot .back {
+  width: 100%;
+  aspect-ratio: 0.68;
+  min-height: 42px;
+}
+.deck-pages,
+.quarters {
+  display: flex;
+  background: var(--field);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.deck-pages button,
+.quarters button {
+  color: #b9c6dc;
+  font-size: 13px;
+  min-height: 32px;
+  flex: 1;
+  border-radius: 8px;
+}
+.deck-pages [aria-pressed='true'],
+.quarters [aria-pressed='true'] {
+  background: #2a3856;
+  color: var(--gold);
+  font-weight: 600;
+}
+.tarot .draw-actions button {
+  min-height: 46px;
+  height: auto;
+}
+.tarot-results.stack {
+  gap: 8px;
+}
+.reading .reading-title select {
+  width: auto;
+  height: 38px;
+  font-size: 14px;
+  padding: 0 9px;
+}
+.reading .tarot-question {
+  text-align: left;
+  color: #e5eaff;
+  line-height: 1.5;
+}
+.reading .spread {
+  margin: 18px auto;
+  gap: 13px 10px;
+  max-width: calc(var(--n, 3) * 145px);
+}
+.reading .spread button {
+  gap: 5px;
+  color: #ecf1ff;
+  line-height: 1.4;
+}
+.reading .spread span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reading .spread img {
+  max-height: 210px;
+  width: 100%;
+  object-fit: contain;
+}
+.reading .spread b {
+  font-weight: 500;
+}
+.reading .spread em {
+  white-space: nowrap;
+}
+.tarot-story {
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.65;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: #0e172b;
+}
+.tarot-story h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.tarot-story h2 svg,
+.tarot-story b {
+  color: var(--gold);
+}
+.tarot-story p {
+  color: #d8e1f6;
+  margin: 3px 0 0;
+}
+.tarot-path {
+  margin-top: 8px;
+}
+.tarot-path small {
+  display: block;
+  margin-top: 10px;
+  color: #a9bddf;
+}
+.tarot-advice {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.tarot-advice b {
+  font-size: 14px;
+  color: #a0e5d6;
+}
+.tarot-toolbar button {
+  padding: 7px 2px;
+  gap: 5px;
+}
+.open-detail {
+  font-size: 13px;
+  color: #bfcee8;
+  gap: 2px;
+  min-height: 32px;
+}
+.open-detail svg {
+  width: 14px;
+}
+.tarot-story .line h2 {
+  margin: 0;
+}
+.tarot-prompt {
+  text-align: left;
+  margin-top: 8px;
+}
+.tarot-prompt summary {
+  color: #c4d2ec;
+  min-height: 32px;
+}
+.tarot-prompt small {
+  color: var(--muted);
+  display: block;
+  padding-bottom: 8px;
+}
+.tarot-prompt .outline {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--gold);
+  height: 42px;
+}
+.tarot-prompt textarea {
+  font-size: 14px;
+  margin: 0;
+}
+.zoom {
+  width: min(94%, 440px);
+  padding: 0;
+}
+.card-detail {
+  padding: 18px;
+}
+.card-detail > .line {
+  color: var(--gold);
+  text-align: left;
+}
+.card-detail .zoom-controls {
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+}
+.zoom .card-detail button {
+  margin: 0;
+  width: 40px;
+  min-height: 40px;
+  flex: none;
+}
+.card-detail .zoom-controls img {
+  max-height: 36dvh;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 7px;
+}
+.card-detail h2 {
+  font-size: 18px;
+  justify-content: center;
+}
+.card-detail .tarot-story {
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .tarot-toolbar button {
+    font-size: 13px;
+  }
+  .tarot.stack {
+    gap: 8px;
+    padding: 13px;
+  }
+  .tarot .line h1,
+  .reading-title h1 {
+    font-size: 21px;
+  }
+  .tarot .deck {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .tarot .deck button:nth-child(22) {
+    grid-column: 2;
+  }
+  .tarot .back {
+    height: clamp(43px, 7.2dvh, 74px);
+    aspect-ratio: auto;
+  }
+  .tarot .back svg {
+    max-height: 30px;
+  }
+  .tarot .line button,
+  .tarot .line strong {
+    font-size: 13px;
+  }
+  .tarot .spreads button,
+  .deck-pages button,
+  .quarters button {
+    font-size: 12px;
+  }
+  .reading .spread {
+    gap: 12px 6px;
+    margin: 13px auto;
+  }
+  .reading .spread img {
+    max-height: 157px;
+  }
+  .reading .choice img,
+  .reading .n5 img,
+  .reading .n7 img {
+    max-height: 110px;
+  }
+  .reading .n4,
+  .reading .n7 {
+    --n: 4;
+  }
+  .reading .n5 {
+    --n: 5;
+  }
+  .reading .n5 button {
+    font-size: 11px;
+  }
+  .tarot-story {
+    padding: 12px 13px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 350px) {
+  .tarot-toolbar {
+    gap: 3px;
+  }
+  .tarot-toolbar button,
+  .open-detail {
+    font-size: 12px;
+  }
+  .tarot-toolbar svg {
+    width: 15px;
+  }
+  .reading .reading-title select {
+    max-width: 46%;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+}

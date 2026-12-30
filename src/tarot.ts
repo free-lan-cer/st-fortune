@@ -1,3 +1,5 @@
+import type { Topic } from './tarotReading.ts'
+
 export const spreads = {
   '1카드': ['핵심 메시지'],
   '2카드': ['현재', '조언'],
@@ -10,7 +12,7 @@ export const spreads = {
 }
 export type Spread = keyof typeof spreads
 export type Card = { id: number; reversed: boolean }
-export type Draw = { spread: Spread; question: string; labels: string[]; cards: Card[] }
+export type Draw = { spread: Spread; question: string; labels: string[]; cards: Card[]; topic?: Topic }
 const major =
   '광대 마법사 여사제 여황제 황제 교황 연인 전차 힘 은둔자 운명의수레바퀴 정의 매달린사람 죽음 절제 악마 탑 별 달 태양 심판 세계'.split(
     ' ',
@@ -29,9 +31,9 @@ export function nameOf(id: number, english = false) {
   const rank =
     n >= 1 && n < 10
       ? String(n + 1)
-      : (english
-          ? ['Ace', 'Page', 'Knight', 'Queen', 'King']
-          : ['에이스', '시종', '기사', '여왕', '왕'])[n === 0 ? 0 : n - 9]
+      : (english ? ['Ace', 'Page', 'Knight', 'Queen', 'King'] : ['에이스', '시종', '기사', '여왕', '왕'])[
+          n === 0 ? 0 : n - 9
+        ]
   return english ? rank + ' of ' + ['Wands', 'Cups', 'Swords', 'Pentacles'][s] : suits[s] + ' ' + rank
 }
 function random(limit: number) {
@@ -63,6 +65,7 @@ export function promptFor(draw: Draw) {
   return [
     `## 질문 : ${question.trim() || '전반적인 흐름과 조언'}`,
     '',
+    ...(draw.topic ? ['## 해석 주제', draw.topic, ''] : []),
     '## 카드 구성',
     ratios(cards),
     '',

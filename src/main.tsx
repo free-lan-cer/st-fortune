@@ -20,7 +20,8 @@ import {
   Trash2,
   X,
   ArrowLeft,
-  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
   Shuffle,
   Sparkles,
   Settings2,
@@ -30,6 +31,8 @@ import {
 import '@fontsource/nanum-myeongjo/700.css'
 import '@fontsource-variable/noto-sans-kr'
 import './style.css'
+import './tarot.css'
+import { cardReading, inferTopic, interpret, topicNames, type Topic } from './tarotReading'
 import {
   initial,
   cities,
@@ -88,12 +91,12 @@ function App() {
       return false
     }
   }
-  function save() {
+  function save(tarotDraw?: Draw) {
     const name = birth.name?.trim().slice(0, 30) || '나의 명식'
     const entry =
-      page === 'saju' ? { id: Date.now(), birth: { ...birth }, name } : { id: Date.now(), draw: draw! }
+      tarotDraw ? { id: Date.now(), draw: tarotDraw } : { id: Date.now(), birth: { ...birth }, name }
     const rest =
-      page === 'saju'
+      !tarotDraw
         ? records.filter(
             (e) =>
               !('birth' in e) ||
@@ -145,7 +148,7 @@ function App() {
               key={JSON.stringify(birth)}
               b={birth}
               r={reading}
-              save={save}
+              save={() => save()}
               edit={() => {
                 setReading(undefined)
                 top()
@@ -466,35 +469,6 @@ function Form({ b, set, show }: { b: Birth; set: (b: Birth) => void; show: (r: R
   )
 }
 
-function Prompt({ value }: { value: string }) {
-  const [status, set] = useState('')
-  useEffect(() => set(''), [value])
-  const field = useRef<HTMLTextAreaElement>(null)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      set('복사했어요')
-    } catch {
-      field.current?.focus()
-      field.current?.select()
-      set(document.execCommand('copy') ? '복사했어요' : '선택된 내용을 직접 복사해 주세요.')
-    }
-  }
-  return (
-    <section className="panel surface">
-      <h2>
-        <Sparkles />
-        AI 해석 프롬프트
-      </h2>
-      <textarea aria-label="AI 해석 프롬프트" ref={field} readOnly value={value} rows={7} />
-      <button className="primary" onClick={copy}>
-        <Copy />
-        프롬프트 복사
-      </button>
-      <div role="status">{status}</div>
-    </section>
-  )
-}
 function Toolbar({
   back,
   label,
@@ -742,6 +716,8 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
     [b, setB] = useState('')
   const [reverse, setReverse] = useState(false)
   const [deck, setDeck] = useState(() => shuffle(false))
+  const [sheet, showSheet] = useState(0)
+  const perSheet = 26
   const [picked, setPicked] = useState<number[]>([])
   const choice = spread === '양자택일'
   const count = labels.length
@@ -756,6 +732,7 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
       setLabels(spreads[s])
     }
     setReverse(rev)
+    showSheet(0)
     setPicked([])
     setDeck(shuffle(rev))
   }
@@ -782,9 +759,15 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
           역방향 포함
         </label>
       </div>
-      <div className="spreads">
+      <div className="spreads" role="group" aria-label="스프레드">
         {(Object.keys(spreads) as Spread[]).map((s) => (
-          <button key={s} aria-pressed={spread === s} onClick={() => reset(s, reverse)}>
+          <button
+            key={s}
+            aria-pressed={spread === s}
+            onClick={() => {
+              if (spread !== s) reset(s, reverse)
+            }}
+          >
             {s}
           </button>
         ))}
@@ -846,7 +829,8 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
         </button>
       </div>
       <div className="deck">
-        {deck.map((card, i) => {
+        {deck.slice(sheet * perSheet, (sheet + 1) * perSheet).map((card, offset) => {
+          const i = sheet * perSheet + offset
           const n = picked.indexOf(i)
           return (
             <button
@@ -862,11 +846,21 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
           )
         })}
       </div>
-      <div className="row">
+      <div className="deck-pages" role="group" aria-label="카드 묶음">
+        {[0, 1, 2].map((n) => (
+          <button key={n} aria-pressed={sheet === n} onClick={() => showSheet(n)}>
+            {n * perSheet + 1}–{(n + 1) * perSheet}번
+          </button>
+        ))}
+      </div>
+      <div className="row draw-actions">
         <button
           className="outline"
           disabled={!picked.length}
-          onClick={() => setPicked(picked.slice(0, -1))}
+          onClick={() => {
+            showSheet(Math.floor(picked[picked.length - 1] / perSheet))
+            setPicked(picked.slice(0, -1))
+          }}
         >
           선택 취소
         </button>
@@ -879,58 +873,214 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
   )
 }
 
-function Cards({ draw, save, reset }: { draw: Draw; save: () => void; reset: () => void }) {
+function Cards({ draw, save, reset }: { draw: Draw; save: (d: Draw) => void; reset: () => void }) {
   const [zoom, select] = useState(0)
+  const [quarter, setQuarter] = useState(0)
+  const [topic, setTopic] = useState<Topic>(() => draw.topic ?? inferTopic(draw))
   const modal = useRef<HTMLDialogElement>(null)
   const active = draw.cards[zoom]
+  const detail = cardReading(draw, zoom, topic)
+  const result = interpret(draw, topic, quarter)
+  const year = draw.spread === '12카드'
+  const current = { ...draw, topic }
+  const first = year ? quarter * 3 : 0
+  const visible = year ? draw.cards.slice(first, first + 3) : draw.cards
+  const prompt = promptFor(current)
+  const [copyStatus, setCopyStatus] = useState('')
+  const field = useRef<HTMLTextAreaElement>(null)
+  const preview = useRef<HTMLDetailsElement>(null)
+  useEffect(() => setCopyStatus(''), [prompt])
+  useEffect(() => {
+    if (!copyStatus) return
+    const timer = window.setTimeout(() => setCopyStatus(''), 2500)
+    return () => window.clearTimeout(timer)
+  }, [copyStatus])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(prompt)
+      setCopyStatus('복사했어요')
+    } catch {
+      if (preview.current) preview.current.open = true
+      field.current?.focus()
+      field.current?.select()
+      try {
+        if (document.execCommand('copy')) {
+          setCopyStatus('복사했어요')
+          return
+        }
+      } catch {
+        // The selected text remains available for manual copying.
+      }
+      field.current?.scrollIntoView({ block: 'center' })
+      setCopyStatus('직접 복사해 주세요')
+    }
+  }
+  function openCard(index: number) {
+    select(index)
+    modal.current?.showModal()
+    modal.current?.scrollTo(0, 0)
+  }
+  function changeCard(delta: number) {
+    const index = (zoom + delta + draw.cards.length) % draw.cards.length
+    select(index)
+    if (year) setQuarter(Math.floor(index / 3))
+    modal.current?.scrollTo(0, 0)
+  }
   return (
-    <div className="stack">
-      <Toolbar label="새로 뽑기" back={reset} save={save} />
+    <div className="stack tarot-results">
+      <div className="line toolbar tarot-toolbar">
+        <button onClick={reset}>
+          <ArrowLeft />
+          새로 뽑기
+        </button>
+        <button onClick={copy} aria-live="polite">
+          {copyStatus ? <Check /> : <Copy />}
+          {copyStatus || '프롬프트 복사'}
+        </button>
+        <button onClick={() => save(current)}>
+          <Bookmark />
+          기록 저장
+        </button>
+      </div>
       <section className="panel surface reading">
-        <h1>{draw.spread} 리딩</h1>
-        <p>{draw.question}</p>
-        <div className={'spread ' + (draw.spread === '양자택일' ? 'choice' : 'n' + draw.cards.length)}>
-          {draw.cards.map((c, i) => (
-            <button
-              key={c.id}
-              onClick={() => {
-                select(i)
-                modal.current?.showModal()
-              }}
-            >
-              <span>
-                {i + 1}. {draw.labels[i]}
-              </span>
-              <img
-                className={c.reversed ? 'rev' : ''}
-                alt={nameOf(c.id)}
-                src={'./cards/' + c.id + '.jpg'}
-              />
-              <b>{nameOf(c.id)}</b>
-              {c.reversed && <em>역방향</em>}
-            </button>
-          ))}
+        <div className="line reading-title">
+          <h1>{draw.spread} 리딩</h1>
+          <select aria-label="해석 주제" value={topic} onChange={(e) => setTopic(e.target.value as Topic)}>
+            {topicNames.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
         </div>
-        <p>{ratios(draw.cards)}</p>
-        <button className="outline" onClick={reset}>
-          <RotateCcw />
-          다시 뽑기
-        </button>
+        {draw.question && <p className="tarot-question">{draw.question}</p>}
+        {year && (
+          <div className="quarters" role="group" aria-label="분기별 카드">
+            {[0, 1, 2, 3].map((n) => (
+              <button key={n} aria-pressed={quarter === n} onClick={() => setQuarter(n)}>
+                {1 + 3 * n}–{3 + 3 * n}월
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={'spread ' + (draw.spread === '양자택일' ? 'choice' : 'n' + visible.length)}>
+          {visible.map((c, offset) => {
+            const i = first + offset
+            return (
+              <button
+                key={c.id}
+                aria-label={
+                  draw.labels[i] + ' ' + nameOf(c.id) + (c.reversed ? ' 역방향' : ' 정방향') + ' 해설 보기'
+                }
+                onClick={() => openCard(i)}
+              >
+                <span>
+                  {draw.spread === '양자택일' &&
+                  i > 0 &&
+                  draw.labels[i].endsWith(' · ' + spreads.양자택일[i])
+                    ? spreads.양자택일[i]
+                    : draw.labels[i]}
+                </span>
+                <img
+                  className={c.reversed ? 'rev' : ''}
+                  alt={nameOf(c.id)}
+                  src={'./cards/' + c.id + '.jpg'}
+                />
+                <b>
+                  {nameOf(c.id)}
+                  {c.reversed && <em> · 역</em>}
+                </b>
+              </button>
+            )
+          })}
+        </div>
+        <div className="tarot-story" aria-live="polite">
+          <div className="line">
+            <h2>
+              <Sparkles />
+              {year
+                ? quarter + 1 + '분기 흐름'
+                : draw.spread === '양자택일'
+                  ? '두 선택의 흐름'
+                  : '카드 해설'}
+            </h2>
+            <button className="open-detail" onClick={() => openCard(first)}>
+              카드별 해설 <ChevronRight />
+            </button>
+          </div>
+          {result.lead && <p>{result.lead}</p>}
+          {result.paths.map((path) => (
+            <div className="tarot-path" key={path.positions.join('-')}>
+              {path.label && <small>{path.label}</small>}
+              <b>{path.keywords}</b>
+              <p>{path.text}</p>
+            </div>
+          ))}
+          <div className="tarot-advice">
+            <b>{topic} 조언</b>
+            <p>{result.action}</p>
+          </div>
+        </div>
+        <details className="tarot-prompt" ref={preview}>
+          <summary>
+            카드 구성과 프롬프트 보기 <ChevronDown />
+          </summary>
+          <small>{ratios(draw.cards)}</small>
+          <textarea aria-label="AI 해석 프롬프트" ref={field} readOnly value={prompt} rows={6} />
+          <button className="outline" onClick={copy}>
+            <Copy />
+            {copyStatus || '프롬프트 복사'}
+          </button>
+        </details>
       </section>
-      <dialog ref={modal} className="zoom" onClick={() => modal.current?.close()}>
-        <button aria-label="닫기">
-          <X />
-        </button>
-        <img
-          className={active.reversed ? 'rev' : ''}
-          src={'./cards/' + active.id + '.jpg'}
-          alt={nameOf(active.id)}
-        />
-        <p>
-          {nameOf(active.id, true)} · {active.reversed ? '역방향' : '정방향'}
-        </p>
+      <dialog
+        ref={modal}
+        className="zoom"
+        aria-label="카드별 해설"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) modal.current?.close()
+        }}
+      >
+        <div className="card-detail">
+          <div className="line">
+            <span>
+              {zoom + 1} / {draw.cards.length} · {detail.label}
+            </span>
+            <button aria-label="카드 닫기" onClick={() => modal.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <div className="zoom-controls">
+            <button
+              aria-label="이전 카드"
+              disabled={draw.cards.length === 1}
+              onClick={() => changeCard(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <img
+              className={active.reversed ? 'rev' : ''}
+              src={'./cards/' + active.id + '.jpg'}
+              alt={detail.name}
+            />
+            <button aria-label="다음 카드" disabled={draw.cards.length === 1} onClick={() => changeCard(1)}>
+              <ChevronRight />
+            </button>
+          </div>
+          <h2>
+            {detail.name} · {active.reversed ? '역방향' : '정방향'}
+          </h2>
+          <small>{nameOf(active.id, true)}</small>
+          <div className="tarot-story">
+            <b>{detail.keyword}</b>
+            <p>
+              {detail.text} {detail.question}
+            </p>
+            <div className="tarot-advice">
+              <b>{topic} 조언</b>
+              <p>{detail.action}</p>
+            </div>
+          </div>
+        </div>
       </dialog>
-      <Prompt value={promptFor(draw)} />
     </div>
   )
 }
