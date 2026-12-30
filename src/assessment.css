@@ -1,0 +1,228 @@
+.ms-frames,
+.ms-option > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 7px;
+}
+.ms-frames {
+  margin: 0 0 12px;
+}
+.ms-frames button,
+.ms-paired button,
+.ms-close {
+  min-height: 44px;
+  background: #131d33;
+  border: 1px solid #35445f;
+  border-radius: 10px;
+  color: #e0e8f7;
+  font-size: 14px;
+}
+.ms-frames button[aria-pressed='true'],
+.ms-close {
+  color: var(--mint);
+  border-color: #7bb4b2;
+  background: #1b323e;
+}
+.ms-quiz .ms-kicker {
+  letter-spacing: 0.04em;
+}
+.ms-quiz .ms-question {
+  margin: 20px 0 14px;
+}
+.ms-quiz .ms-question h1 {
+  min-height: 3.1em;
+}
+.ms-paired {
+  display: grid;
+  gap: 12px;
+}
+.ms-option {
+  --tint: var(--gold);
+  --tint-bg: #3a3131;
+  border-radius: 14px;
+  padding: 14px;
+  background: #0e172c;
+}
+.ms-option-B {
+  --tint: var(--mint);
+  --tint-bg: #183843;
+}
+.ms-option p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 12px;
+  line-height: 1.55;
+  min-height: 3.1em;
+  color: #f2f4fa;
+  font-size: 16px;
+}
+.ms-option p b {
+  color: var(--tint);
+  font-size: 15px;
+}
+.ms-paired button,
+.ms-choices button {
+  transition: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-quiz .ms-paired button:not([aria-pressed='true']):hover:not(:disabled),
+.ms-quiz .ms-choices button:not([aria-pressed='true']):hover:not(:disabled) {
+  color: #e0e8f7;
+}
+.ms-paired .ms-option button[aria-pressed='true'],
+.ms-paired .ms-option button:active:not(:disabled) {
+  color: var(--tint);
+  background: var(--tint-bg);
+  border-color: var(--tint);
+}
+.ms-paired button.ms-even[aria-pressed='true'] {
+  border-color: #c6d6fc;
+  background: #243756;
+}
+.ms-result-title h1.ms-balanced {
+  font-size: clamp(22px, 7vw, 36px);
+  letter-spacing: 0.005em;
+}
+.ms-changes select {
+  font-size: 14px;
+}
+.ms-selector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin: 16px 0 8px;
+}
+.ms-selector select {
+  font-size: 14px;
+}
+.ms-stages button {
+  justify-content: space-between;
+}
+.ms-stages b.ms-both {
+  font-size: clamp(12px, 3.4vw, 17px);
+  letter-spacing: -0.02em;
+}
+.ms-stages button small {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: var(--mint);
+  font-size: 12px;
+}
+.ms-stages button small svg {
+  width: 13px;
+}
+.ms-stages button:focus-visible,
+.ms-stages button:hover:not(:disabled) {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+body:has(.ms-popup[open]) {
+  overflow: hidden;
+}
+dialog.ms-popup {
+  width: min(95%, 600px);
+  max-height: 88dvh;
+  background: #18233a;
+  overscroll-behavior: contain;
+}
+.ms-pop-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px 9px 22px;
+  border-bottom: 1px solid var(--line);
+  background: #131e34;
+}
+.ms-pop-head h2 {
+  font-weight: 600;
+  font-size: 17px;
+}
+.ms-pop-head button {
+  width: 42px;
+  height: 42px;
+}
+.ms-pop-body {
+  padding: 18px 22px 22px;
+}
+.ms-pop-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.ms-pop-title b {
+  font-size: 29px;
+  color: var(--gold);
+}
+.ms-pop-body .ms-caution {
+  font-size: 14px;
+  color: var(--gold);
+  line-height: 1.6;
+}
+.ms-change {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #a3e1d8;
+}
+.ms-close {
+  width: 100%;
+  margin-top: 16px;
+}
+@media (max-width: 490px) {
+  .ms-pop-body {
+    padding: 16px;
+  }
+  .ms-pop-body p {
+    font-size: 14px;
+  }
+  .ms-option p {
+    font-size: 15px;
+  }
+  .ms-option {
+    padding: 12px;
+  }
+  .ms-quiz .ms-question h1 {
+    min-height: 4.65em;
+  }
+  .ms-intro .ms-sky {
+    height: 92px;
+  }
+  .ms-intro .ms-hero {
+    padding: 8px 12px 15px;
+  }
+}
+@media (max-width: 385px) {
+  .ms-stages button span {
+    font-size: 11px;
+  }
+  .ms-pop-head h2 {
+    font-size: 15px;
+  }
+  .ms-pop-body {
+    padding: 12px;
+  }
+  .ms-stages button small {
+    font-size: 11px;
+  }
+}
+.ms-quiz p.ms-pair-guide {
+  color: var(--quiet);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.ms-quiz:has(.ms-paired) .ms-question {
+  margin-bottom: 4px;
+}
+.ms-quiz .ms-paired .ms-option button:hover:not(:disabled):not([aria-pressed='true']):not(:active) {
+  color: #e0e8f7;
+}

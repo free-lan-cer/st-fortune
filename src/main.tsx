@@ -33,9 +33,10 @@ import '@fontsource-variable/noto-sans-kr'
 import './style.css'
 import './tarot.css'
 import './personality.css'
+import './assessment.css'
 import { Personality } from './Personality'
 import { TestsContext } from './StarCompare'
-import { loadTests, testsKey, writeLocal, type SavedTest } from './personality'
+import { loadTests, testsKey, writeLocal, frameName, typeLabel, type SavedTest } from './personality'
 import { TarotTopics } from './TarotTopics'
 import { focusByTopic } from './tarotFocus'
 import { cardReading, inferTopic, interpret, topicNames, type Topic } from './tarotReading'
@@ -289,9 +290,9 @@ function App() {
                         }}
                       >
                         <b>
-                          {test.name} · {test.result.type}
+                          {test.name} · {typeLabel(test.result.type)}
                         </b>
-                        <small>{new Date(test.id).toLocaleString('ko-KR')}</small>
+                        <small>{frameName(test.frame)} · {new Date(test.id).toLocaleString('ko-KR')}</small>
                       </button>
                       <button
                         aria-label={test.name + ' 검사 삭제'}

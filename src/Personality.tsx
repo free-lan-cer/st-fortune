@@ -12,8 +12,15 @@ import {
 } from 'lucide-react'
 import { apiRoot } from './starApi'
 import { Balance } from './Balance'
+import { ResponseScale } from './ResponseScale'
+import { TestChanges } from './TestChanges'
 import {
-  choices,
+  latest,
+  legacy,
+  frameName,
+  typeLabel,
+  totalFor,
+  type Frame,
   domains,
   draftKey,
   getDraft,
@@ -47,7 +54,11 @@ async function request(path: string, payload?: Draft) {
       referrerPolicy: 'no-referrer',
       signal: controller.signal,
       ...(payload
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+        ? {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ revision: payload.revision, answers: payload.answers }),
+          }
         : {}),
     })
     if (!res.ok) throw Error()
@@ -131,16 +142,22 @@ function Details({ p }: { p: Portrait }) {
 function ReportView({
   data,
   entry,
+  frame,
+  records,
   save,
   compare,
   back,
   history,
 }: {
   data: Assessment
+  frame?: Frame
+  records: SavedTest[]
   entry?: SavedTest
   back: () => void
 } & Pick<Props, 'save' | 'compare' | 'history'>) {
   const [name, setName] = useState('')
+  const isLegacy = data.revision === legacy
+  const total = totalFor(data.revision)
   return (
     <section className="ms-wrap ms-results">
       <div className="line toolbar">
@@ -155,18 +172,19 @@ function ReportView({
       <div className="ms-sheet surface">
         <div className="ms-result-title">
           <div className="ms-kicker">
-            {entry
-              ? entry.name + ' · ' + new Date(entry.id).toLocaleDateString('ko-KR')
-              : '내가 답한 96문항'}
+            {entry ? entry.name + ' · ' + new Date(entry.id).toLocaleDateString('ko-KR') : frameName(frame)}{' '}
+            · {total}문항{entry && frame ? ' · ' + frameName(frame) : ''}
           </div>
-          <h1>{data.type}</h1>
+          <h1 className={data.type.includes('X') ? 'ms-balanced' : ''}>{typeLabel(data.type)}</h1>
           <h2>{data.portrait?.title || '두 방향이 고르게 나타난 축이 있어요'}</h2>
         </div>
-        {data.flags.map((f) => (
-          <p key={f} className="ms-warn">
-            {f}
-          </p>
-        ))}
+        {data.flags
+          .filter((f) => !f.startsWith('X는'))
+          .map((f) => (
+            <p key={f} className="ms-warn">
+              {f}
+            </p>
+          ))}
         {entry ? (
           <div className="ms-saved">
             <span>
@@ -191,7 +209,9 @@ function ReportView({
               />
               <button
                 className="primary"
-                onClick={() => save({ id: Date.now(), name: name.trim() || '나의 검사', result: data })}
+                onClick={() =>
+                  save({ id: Date.now(), name: name.trim() || '나의 검사', result: data, frame })
+                }
               >
                 <Bookmark />
                 결과 저장
@@ -208,6 +228,7 @@ function ReportView({
             <Details p={data.portrait} />
           </details>
         )}
+        <TestChanges data={data} records={records} entry={entry} frame={frame} />
         <h2 className="ms-heading">네 가지 선호</h2>
         <p className="ms-caption">
           응답 방향과 강도를 반영해 양쪽의 합이 100%가 되도록 계산했어요. 이 수치는 정확도나 순위를 뜻하지
@@ -223,7 +244,7 @@ function ReportView({
             <p>{a.note}</p>
             <details>
               <summary>
-                세부 성향 4가지
+                세부 성향 {a.facets.length}가지
                 <ChevronDown />
               </summary>
               {a.facets.map((f) => (
@@ -258,8 +279,11 @@ function ReportView({
             점수 읽는 법<ChevronDown />
           </summary>
           <p>
-            축마다 24문항이에요. 양쪽을 묻는 문항의 방향을 맞춘 뒤 7단계 응답의 평균을 0~100으로 바꿨어요.
-            중간을 선택한 응답은 {data.neutral}개예요. 45~55%는 양쪽이 가깝다고 표시하고, 50%는 X로 남겨요.
+            {isLegacy
+              ? '기존 검사에서는 축마다 24문항의 응답 방향을 맞춰 평균을 냈어요.'
+              : '축마다 다섯 가지 주제를 5문항씩 물었어요. 같은 성향이 A에 있을 때와 B에 있을 때의 응답을 각각 평균해 양쪽에 같은 비중을 줬어요.'}
+            중간을 선택한 응답은 {data.neutral}개예요. 45~55%는 양쪽이 가깝다고 표시하고, 정확히 동점인 축은
+            두 글자를 함께 표시해요.
           </p>
           <p>my star의 자체 성향 검사예요. 공식 MBTI® 검사나 심리 진단으로 사용할 수 없어요.</p>
         </details>
@@ -274,6 +298,7 @@ function ReportView({
 
 export function Personality({ view, open, records, history, save, compare }: Props) {
   const [draft, setDraft] = useState(() => getDraft(readLocal(draftKey)))
+  const [frame, setFrame] = useState<Frame>(draft?.frame ?? 'now')
   const [quiz, setQuiz] = useState<Quiz>()
   const [cursor, move] = useState(0)
   const [review, showReview] = useState(false)
@@ -283,6 +308,8 @@ export function Personality({ view, open, records, history, save, compare }: Pro
   const [result, setResult] = useState<Assessment>()
   const answers = draft?.answers || {}
   const count = Object.keys(answers).length
+  const total = quiz?.items.length ?? totalFor(draft?.revision ?? latest)
+  const isLegacy = (quiz?.revision ?? draft?.revision) === legacy
   function update(d?: Draft) {
     setDraft(d)
     setPersisted(writeLocal(draftKey, d ?? null))
@@ -301,15 +328,13 @@ export function Personality({ view, open, records, history, save, compare }: Pro
     setBusy(true)
     fail('')
     try {
-      const q: Quiz = await request('questions')
-      if (!validQuiz(q)) throw Error()
-      if (draft && !reset && draft.revision !== q.revision) {
-        fail('문항이 변경됐어요. 처음부터 다시 시작해 주세요.')
-        return
-      }
+      const revision = !reset && draft ? draft.revision : latest
+      const q: Quiz = await request('questions?revision=' + revision)
+      if (!validQuiz(q) || q.revision !== revision) throw Error()
+
       if (reset) update()
       const next = reset ? 0 : q.items.findIndex((item) => answers[item.id] === undefined)
-      move(next === -1 ? 95 : next)
+      move(next === -1 ? q.items.length - 1 : next)
       showReview(false)
       setQuiz(q)
     } catch {
@@ -319,7 +344,7 @@ export function Personality({ view, open, records, history, save, compare }: Pro
     }
   }
   async function submit() {
-    if (!draft || count !== 96 || busy) return
+    if (!draft || count !== total || busy) return
     fail('')
     setBusy(true)
     try {
@@ -341,6 +366,8 @@ export function Personality({ view, open, records, history, save, compare }: Pro
       <ReportView
         key={view?.id ?? 'new'}
         data={report}
+        frame={view ? view.frame : report.revision === legacy ? undefined : frame}
+        records={records}
         entry={view}
         back={back}
         history={history}
@@ -368,22 +395,50 @@ export function Personality({ view, open, records, history, save, compare }: Pro
         <div className="ms-start">
           <div className="ms-stats">
             <span>
-              <b>96</b>문항
+              <b>{total}</b>문항
             </span>
             <span>
               <b>4</b>가지 선호
             </span>
             <span>
-              <b>16</b>가지 세부 성향
+              <b>{isLegacy ? 16 : 20}</b>가지 세부 성향
             </span>
           </div>
-          <p>
-            평소 편하게 느끼는 쪽을 골라 보세요. 결과에서 선호 비율과 재능, 관계에서 놓치기 쉬운 점을
-            살펴보고 사주와도 비교할 수 있어요.
-          </p>
+          {count ? (
+            <p>
+              {isLegacy
+                ? '이전에 시작한 96문항 검사예요. 처음부터 시작하면 새 100문항으로 전환돼요.'
+                : frameName(frame) + '를 떠올리며 이어서 답해 보세요.'}
+            </p>
+          ) : (
+            <>
+              <div role="group" className="ms-frames" aria-label="떠올릴 시기">
+                {(['now', 'past'] as const).map((key) => (
+                  <button
+                    disabled={busy}
+                    key={key}
+                    aria-pressed={frame === key}
+                    onClick={() => setFrame(key)}
+                  >
+                    {frameName(key)}
+                  </button>
+                ))}
+              </div>
+              <p>
+                {frame === 'past'
+                  ? '학창 시절의 한때를 정해서 떠올려 보세요. 낯선 상황이라면 그때의 내가 편하게 느꼈을 쪽을 골라요.'
+                  : '최근 몇 달을 떠올려 보세요. 의무나 눈치를 내려놓았을 때 더 자연스럽게 하는 쪽을 골라요.'}
+              </p>
+              <p className="ms-caption">두 시기를 따로 검사해 저장하면 달라진 점을 비교할 수 있어요.</p>
+            </>
+          )}
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy} onClick={() => start()}>
-            {busy ? '문항 불러오는 중…' : count ? '이어서 검사하기 · ' + count + '/96' : '검사 시작하기'}
+            {busy
+              ? '문항 불러오는 중…'
+              : count
+                ? '이어서 검사하기 · ' + count + '/' + total
+                : '검사 시작하기'}
             <ArrowRight />
           </button>
           <div className="ms-links">
@@ -412,9 +467,9 @@ export function Personality({ view, open, records, history, save, compare }: Pro
   function answer(value: number) {
     if (busy || !quiz) return
     const next = { ...answers, [item.id]: value }
-    update({ revision: quiz.revision, answers: next })
+    update({ revision: quiz.revision, answers: next, frame: isLegacy ? undefined : frame })
     fail('')
-    if (cursor < 95) move(cursor + 1)
+    if (cursor < total - 1) move(cursor + 1)
   }
   return (
     <section className="ms-wrap ms-sheet ms-quiz surface">
@@ -423,34 +478,23 @@ export function Personality({ view, open, records, history, save, compare }: Pro
           <ArrowLeft />
           나가기
         </button>
-        <span>{count} / 96 완료</span>
+        <span>
+          {count} / {total} 완료
+        </span>
       </div>
       <div className="ms-meter">
-        <i style={{ width: pct((count / 96) * 100) }} />
+        <i style={{ width: pct((count / total) * 100) }} />
       </div>
       <div aria-live="polite" aria-atomic="true" className="ms-question">
-        <div className="ms-kicker">QUESTION {String(cursor + 1).padStart(2, '0')}</div>
+        <div className="ms-kicker">
+          {isLegacy ? '이전 검사' : frameName(frame)} · {cursor + 1}번째 질문
+        </div>
         <h1 id="question-title" key={item.id}>
           {item.text}
         </h1>
       </div>
-      <div role="group" aria-labelledby="question-title" className="ms-choices">
-        {choices.map((c, i) => (
-          <button
-            key={c}
-            disabled={busy}
-            onClick={() => answer(i - 3)}
-            aria-pressed={answers[item.id] === i - 3}
-          >
-            <i
-              className={i < 3 ? 'ms-disagree' : i > 3 ? 'ms-agree' : ''}
-              style={{ width: 9 + Math.abs(i - 3) * 3, height: 9 + Math.abs(i - 3) * 3 }}
-            />
-            {c}
-            {answers[item.id] === i - 3 && <Check />}
-          </button>
-        ))}
-      </div>
+      {!isLegacy && <p className="ms-pair-guide">더 가까운 답 아래에서 어느 정도인지 골라요.</p>}
+      <ResponseScale key={item.id} item={item} value={answers[item.id]} answer={answer} busy={busy} />
       <div className="line ms-jump">
         <button disabled={busy || !cursor} onClick={() => move(cursor - 1)}>
           <ArrowLeft />
@@ -460,25 +504,25 @@ export function Personality({ view, open, records, history, save, compare }: Pro
           문항 목록
           <ChevronDown />
         </button>
-        <button disabled={busy || cursor === 95} onClick={() => move(cursor + 1)}>
+        <button disabled={busy || cursor === total - 1} onClick={() => move(cursor + 1)}>
           다음
           <ArrowRight />
         </button>
       </div>
       {!persisted && <p role="alert">임시 저장이 되지 않아요. 이 페이지에서 검사를 마쳐 주세요.</p>}
       {error && <p role="alert">{error}</p>}
-      {count === 96 ? (
+      {count === total ? (
         <button disabled={busy} className="primary" onClick={submit}>
           <Sparkles />
           {busy ? '결과를 정리하고 있어요…' : '결과 보기'}
         </button>
       ) : (
-        cursor === 95 && (
+        cursor === total - 1 && (
           <button
             className="primary"
             onClick={() => move(quiz.items.findIndex((q) => answers[q.id] === undefined))}
           >
-            남은 {96 - count}문항 마저 풀기
+            남은 {total - count}문항 마저 풀기
           </button>
         )
       )}

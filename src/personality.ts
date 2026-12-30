@@ -25,8 +25,20 @@ export const choices = [
   '매우 그렇다',
 ]
 export type AnswerMap = Record<string, number>
-export type Quiz = { revision: string; items: { id: string; text: string }[] }
-export type Draft = { revision: string; answers: AnswerMap }
+export const latest = 'star-100-v2'
+export const legacy = 'star-96-v1'
+export type Frame = 'now' | 'past'
+export type Question = { id: string; text: string; a?: string; b?: string }
+export type Quiz = { revision: string; items: Question[] }
+export const totalFor = (revision: string) => (revision === latest ? 100 : revision === legacy ? 96 : 0)
+export const frameName = (frame?: Frame) =>
+  frame === 'past' ? '어릴 때의 나' : frame === 'now' ? '요즘의 나' : '이전 검사'
+export function typeLabel(code: string) {
+  return code === 'XXXX'
+    ? '4축 동점'
+    : Array.from(code, (c, i) => (c === 'X' ? '(' + pairs[i].split('').join('/') + ')' : c)).join('')
+}
+export type Draft = { revision: string; answers: AnswerMap; frame?: Frame }
 export type Portrait = {
   type: string
   title: string
@@ -52,7 +64,7 @@ export type Assessment = {
   flags: string[]
   neutral: number
 }
-export type SavedTest = { id: number; name: string; result: Assessment }
+export type SavedTest = { id: number; name: string; result: Assessment; frame?: Frame }
 export type Stage = {
   key: string
   label: string
@@ -83,14 +95,25 @@ export function writeLocal(key: string, value: unknown) {
     return false
   }
 }
+function validId(id: string, revision: string) {
+  return /^q(0[1-9]|[1-9]\d|100)$/.test(id) && Number(id.slice(1)) <= totalFor(revision)
+}
 export function validQuiz(data: Quiz) {
+  const total = totalFor(data?.revision)
   return (
-    typeof data?.revision === 'string' &&
-    !!data.revision &&
+    total > 0 &&
     Array.isArray(data.items) &&
-    data.items.length === 96 &&
-    new Set(data.items.map((q) => q.id)).size === 96 &&
-    data.items.every((q) => /^q(0[1-9]|[1-8]\d|9[0-6])$/.test(q.id) && typeof q.text === 'string' && q.text)
+    data.items.length === total &&
+    data.items.every(
+      (q) =>
+        typeof q?.id === 'string' &&
+        validId(q.id, data.revision) &&
+        typeof q.text === 'string' &&
+        !!q.text &&
+        (data.revision === legacy ||
+          (typeof q.a === 'string' && !!q.a && typeof q.b === 'string' && !!q.b && q.a !== q.b)),
+    ) &&
+    new Set(data.items.map((q) => q.id)).size === total
   )
 }
 export function getDraft(data: unknown): Draft | undefined {
@@ -98,6 +121,7 @@ export function getDraft(data: unknown): Draft | undefined {
   if (
     !d?.revision ||
     typeof d.revision !== 'string' ||
+    (d.frame !== undefined && d.frame !== 'now' && d.frame !== 'past') ||
     !d.answers ||
     typeof d.answers !== 'object' ||
     Array.isArray(d.answers)
@@ -107,8 +131,7 @@ export function getDraft(data: unknown): Draft | undefined {
   if (
     items.length &&
     items.every(
-      ([key, value]) =>
-        /^q(0[1-9]|[1-8]\d|9[0-6])$/.test(key) && Number.isInteger(value) && Math.abs(value) <= 3,
+      ([key, value]) => validId(key, d.revision) && Number.isInteger(value) && Math.abs(value) <= 3,
     )
   )
     return d
@@ -123,7 +146,8 @@ function validPortrait(p: Portrait) {
 }
 export function validResult(r: Assessment) {
   return (
-    typeof r?.revision === 'string' &&
+    totalFor(r?.revision) > 0 &&
+    typeof r.type === 'string' &&
     /^[EIX][SNX][TFX][JPX]$/.test(r.type) &&
     Array.isArray(r.axes) &&
     r.axes.length === 4 &&
@@ -133,7 +157,7 @@ export function validResult(r: Assessment) {
         validPercent(a.score) &&
         typeof a.note === 'string' &&
         Array.isArray(a.facets) &&
-        a.facets.length === 4 &&
+        a.facets.length === (r.revision === legacy ? 4 : 5) &&
         a.facets.every(
           (f) => typeof f?.name === 'string' && typeof f.text === 'string' && validPercent(f.score),
         ),
@@ -156,7 +180,8 @@ export function stamp(s: SavedTest) {
   return (
     s.name +
     ' · ' +
-    s.result.type +
+    typeLabel(s.result.type) +
+    (s.frame ? ' · ' + frameName(s.frame) : ' · 96문항') +
     ' · ' +
     date.toLocaleString('ko-KR', {
       year: '2-digit',
@@ -193,6 +218,6 @@ export function contrast(stage: Stage, saved: SavedTest) {
     sides[j] +
     '와 ' +
     sides[1 - j] +
-    ' 중 요즘 어느 쪽이 더 편한가요?'
+    (saved.frame === 'past' ? ' 중 어릴 때는 어느 쪽이 더 편했나요?' : ' 중 요즘 어느 쪽이 더 편한가요?')
   )
 }

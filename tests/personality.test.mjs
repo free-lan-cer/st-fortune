@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   pairs,
+  latest,
+  totalFor,
+  typeLabel,
   contrast,
   pct,
   getDraft,
@@ -76,4 +79,25 @@ test('사주와 검사 비교는 축의 방향을 맞추고 양쪽 수치의 반
   assert.match(contrast({ scores: [49, 64.4, 55, 48] }, entry), /감각 쪽이 14.4%p/)
   assert.match(contrast({ scores: [51, 52, 37, 49] }, entry), /감정 쪽이 13%p/)
   assert.match(contrast({ scores: [50, 50, 50, 51] }, entry), /5%p 미만/)
+})
+
+test('100개 상황은 두 선택지를 모두 요구하고 과거 임시 기록과 섞이지 않는다', () => {
+  const items = Array.from({ length: 100 }, (_, i) => ({
+    id: 'q' + String(i + 1).padStart(2, '0'),
+    text: '장면' + i,
+    a: '가',
+    b: '나',
+  }))
+  assert.ok(validQuiz({ revision: latest, items }))
+  assert.equal(totalFor(latest), 100)
+  assert.ok(!validQuiz({ revision, items }))
+  assert.ok(!validQuiz({ revision: latest, items: [...items.slice(0, 99), { id: 'q100', text: '끝' }] }))
+  const saved = { revision: latest, frame: 'past', answers: { q01: -3, q96: 2, q99: 0, q100: 3 } }
+  assert.deepEqual(getDraft(saved), saved)
+  assert.equal(getDraft({ ...saved, revision }), undefined)
+  assert.equal(getDraft({ ...saved, frame: 'bad' }), undefined)
+  assert.equal(getDraft({ ...saved, answers: { q101: 1 } }), undefined)
+  assert.equal(typeLabel('IXTJ'), 'I(S/N)TJ')
+  assert.equal(typeLabel('ENTJ'), 'ENTJ')
+  assert.equal(typeLabel('XXXX'), '4축 동점')
 })

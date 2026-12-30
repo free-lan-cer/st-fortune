@@ -245,12 +245,6 @@
   border-color: var(--mint);
   background: #1c3744;
 }
-@media (hover: hover) {
-  .ms-choices button:hover:not(:disabled) {
-    border-color: var(--gold);
-    background: #292f41;
-  }
-}
 .ms-jump {
   margin: 12px 0 4px;
 }

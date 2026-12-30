@@ -175,7 +175,7 @@ dialog {
   z-index: -1;
 }
 .art:before {
-  background: url('/moon.webp') center top/auto 91% no-repeat;
+  background: url('/star-atlas.webp') center 36%/cover no-repeat;
 }
 .art:after {
   background: linear-gradient(transparent 33%, #0d153129 48%, #0d142dae 63%, #0c132b 89%);
@@ -843,12 +843,12 @@ textarea {
     background: #10182f;
   }
   .art:before {
-    background-position: right 0 top 32%;
-    background-size: 79% auto;
+    background-position: right 0 top 24%;
+    background-size: 63% auto;
   }
   .art:after {
     background:
-      linear-gradient(to right, #0e152c 0%, #101832ea 20%, #10183222 68%),
+      linear-gradient(to right, #0e152c 0%, #101832f5 36%, #10183222 71%),
       linear-gradient(transparent 65%, #19233a);
   }
   .caption {
