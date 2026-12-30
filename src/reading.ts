@@ -33,6 +33,7 @@ export function payload(r: Reading, ages: number[], { year, month }: Selection) 
 }
 
 type Topic = {
+  question?: string
   key: string
   name: string
   title: string
@@ -46,6 +47,15 @@ type Topic = {
 }
 export type Report = {
   version: string
+  timing?: {
+    scope: string
+    explanation: string
+    mode: string
+    action: string
+    check: string
+    caution: string
+    evidence: string[]
+  }
   period: {
     year: number
     month: number | null
@@ -97,7 +107,7 @@ export type Report = {
     balance: string[]
     climateStems: string[]
   }
-  relations: { kind: string; label: string; scope: string; reading: string }[]
+  relations: { positions?: string[]; kind: string; label: string; scope: string; reading: string }[]
   stores: {
     branch: string
     positions: string[]

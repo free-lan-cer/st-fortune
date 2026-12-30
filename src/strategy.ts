@@ -245,13 +245,22 @@ export function strategy(r: Reading, ages: number[], s: Selection, report?: Repo
   const labels = ['년주', '월주', '일주', '시주'].slice(0, r.chart.length)
   if (decade) labels.push('대운')
   if (s.month) labels.push('세운')
-  const hits = bases.flatMap((q, i) => relations([q, pillar], [labels[i], s.month ? '월운' : '세운']))
+  const scope = s.month ? '월운' : '세운'
+  const timing = report?.timing?.scope === scope ? report.timing : undefined
+  const currentLinks = report?.relations?.filter((link) => link.scope === scope)
+  const hits =
+    currentLinks?.map((link) => link.label) ??
+    bases.flatMap((q, i) => relations([q, pillar], [labels[i], scope]))
   const tension = hits.some((hit) => / (충|형|해|파)$/.test(hit))
   const joint = hits.some((hit) => / (천간합|육합)$/.test(hit))
   const repeat = bases.some((p) => p[1] === pillar[1])
   // A named conflict takes priority over a broad caution about the period.
   const strainedAt = (where: string) =>
-    hits.some((hit) => hit.startsWith(where) && / (충|형|파|해)$/.test(hit))
+    currentLinks?.some(
+      (link) =>
+        (link.positions ?? link.label.split(' ')[0].split('·')).includes(where) &&
+        ['충', '형', '파', '해', '천간충'].includes(link.kind),
+    ) ?? hits.some((hit) => hit.startsWith(where) && / (충|형|파|해)$/.test(hit))
   let risk = main.risk
   if (strainedAt('월주'))
     risk = '일정이나 담당자가 바뀌면 기존 약속과 새 요청이 겹쳐서 내 몫이 늘 수 있어요.'
@@ -273,12 +282,11 @@ export function strategy(r: Reading, ages: number[], s: Selection, report?: Repo
   else if (joint) check = '함께할 제안이 들어오면 작은 약속 한 번을 서로 지키는지 보고 다음 단계를 정해요.'
   else if (repeat) check = '비슷한 상황을 전에 겪었다면 그때 잘됐던 일과 힘들었던 일을 하나씩 떠올려 봐요.'
   const context = background && directions[background].summary
-  const state = report?.timeline.at(-1)?.state
-  const base = report?.timeline[0].state
+  const state = report?.timeline?.at(-1)?.state
+  const base = report?.timeline?.[0]?.state
   let pace = ''
   if (state && base) {
-    if (state.climate === '열기 · 건조')
-      pace = '몰아서 일하고 싶어질 때예요. 끝낸 직후에 새 일을 받기 전에 쉬는 날을 넣어요.'
+    if (state.climate === '열기 · 건조') pace = '한 가지에 몰입했다면 새 일을 받기 전에 쉬는 날을 남겨요.'
     else if (state.climate === '한기 · 습윤')
       pace = '준비가 길어지면 시작이 늦어져요. 10분 안에 해볼 수 있는 일부터 바로 해봐요.'
     else if (state.support < 45 || state.support <= base.support - 5)
@@ -297,21 +305,18 @@ export function strategy(r: Reading, ages: number[], s: Selection, report?: Repo
   return {
     headline: main.headline,
     advantage: pairings[upper + lower] ?? main.advantage,
-    risk,
-    action: s.month ? main.month : main.year,
-    check,
+    risk: timing?.caution || risk,
+    action: timing?.action || (s.month ? main.month : main.year),
+    mode: timing?.mode,
+    check: timing?.check ?? check,
     followUp: main.check,
-    pace,
-    condition:
-      upper !== lower
-        ? '함께 살필 점은 ‘' + directions[lower].summary + '’이에요. ' + directions[lower].check
-        : '',
+    pace: timing?.explanation ?? pace,
     context:
       context &&
       (background === upper
         ? `${s.month ? '한 해' : '10년'}에 걸쳐 이어지는 ‘${context}’에 특히 신경 써볼 때예요.`
         : `${s.month ? '한 해' : '10년'}의 큰 주제는 ‘${context}’예요. 이 시기에는 ‘${main.summary}’부터 시작해 봐요.`),
-    evidence: [pillar + ' · ' + upper + ' / ' + lower, ...hits],
+    evidence: [...new Set([pillar + ' · ' + upper + ' / ' + lower, ...(timing?.evidence ?? []), ...hits])],
   }
 }
 
@@ -332,12 +337,19 @@ export function yearTransition(r: Reading, ages: number[], year: number) {
   const before = describe(r.day, annual(year)).upper
   const after = describe(r.day, annual(year + 1)).upper
   const start = ages.includes(year + 1)
+  const current = strategy(r, ages, { year, month: null })
+  const next = strategy(r, ages, { year: year + 1, month: null })
+  const nextPhase = payload(r, ages, { year: year + 1, month: null }).decade
   return {
+    shift: current.risk === next.risk ? '두 해 모두 살필 점' : '내년에 더 살필 점',
+    risk: next.risk,
     from: directions[before].summary,
     to: directions[after].summary,
     action: preparation[after],
     turning: start
-      ? '새로운 10년 주기가 시작되는 해로 계산돼요. 최근에 맡은 역할 중 계속 가져갈 일부터 골라 봐요.'
+      ? nextPhase
+        ? `계산상 ${year + 1}년에 새 대운이 시작돼요. 앞으로 10년의 주제인 ‘${directions[describe(r.day, nextPhase).upper].summary}’도 함께 살펴요.`
+        : '새로운 10년 주기가 시작되는 해로 계산돼요.'
       : '',
   }
 }

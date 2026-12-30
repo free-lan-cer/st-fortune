@@ -35,7 +35,10 @@ export function Outlook({ reading, ages, selected, select, report }: Props) {
         ))}
       </div>
       <article className="gameplan" aria-live="polite">
-        <small>{periodLabel(selected)}</small>
+        <div className="plan-heading">
+          <small>{periodLabel(selected)}</small>
+          {plan.mode && <span>{plan.mode}</span>}
+        </div>
         <h3>{plan.headline}</h3>
         <dl className="plain-points">
           <dt>유리한 점</dt>
@@ -47,13 +50,22 @@ export function Outlook({ reading, ages, selected, select, report }: Props) {
         </dl>
         <details className="pairing why" key={periodLabel(selected)}>
           <summary>
-            진행할지 멈출지 판단하는 법 <ChevronDown />
+            판단 기준과 풀이 이유 <ChevronDown />
           </summary>
-          <p>{plan.check}</p>
-          {plan.check !== plan.followUp && <p>{plan.followUp}</p>}
-          {plan.pace && <p>{plan.pace}</p>}
+          <p>
+            <b>속도 조절</b> {plan.check}
+          </p>
+          {plan.check !== plan.followUp && (
+            <p>
+              <b>다음 단계</b> {plan.followUp}
+            </p>
+          )}
+          {plan.pace && (
+            <p>
+              <b>이렇게 읽은 이유</b> {plan.pace}
+            </p>
+          )}
           {plan.context && <p>{plan.context}</p>}
-          {plan.condition && <p>{plan.condition}</p>}
           <div className="guide-evidence">
             {plan.evidence.map((item) => (
               <span key={item}>{item}</span>
@@ -72,7 +84,19 @@ export function Outlook({ reading, ages, selected, select, report }: Props) {
             </span>
             <ChevronDown />
           </summary>
-          <p>{annualPlan.action}</p>
+          <p>
+            <b>미리 해둘 일</b> {annualPlan.action}
+          </p>
+          {annualPlan.risk !== plan.risk &&
+            annualPlan.shift !== '두 해 모두 살필 점' &&
+            selected.year !== year + 1 && (
+              <p>
+                <b>{annualPlan.shift}</b> {annualPlan.risk}
+              </p>
+            )}
+          {annualPlan.shift === '두 해 모두 살필 점' && (
+            <p>올해와 내년에 공통으로 살필 점이 있어요. {annualPlan.risk}</p>
+          )}
           {annualPlan.turning && <p>{annualPlan.turning}</p>}
         </details>
       )}

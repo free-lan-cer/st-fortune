@@ -72,3 +72,25 @@ test('같은 일주와 해라도 월주와 대운의 관계에 따라 주의점�
   const timeline = [{ state: { support: 52 } }, { state: { support: 40, climate: '열기 · 건조' } }]
   assert.match(strategy(r, [2020], selected, { timeline }).pace, /쉬는 날/)
 })
+
+test('서버가 제공한 시기별 분량 조절을 적용하고 다른 시기의 조언은 섞지 않는다', () => {
+  const chart = calculate({ ...initial, year: '1994', month: '05', day: '09', unknown: true })
+  const selection = { year: 2027, month: 4 }
+  const timing = {
+    scope: '월운',
+    mode: '분량 조절',
+    action: '작은 실험',
+    check: '한 번 더',
+    explanation: '원국과 운의 관계',
+    caution: '조건부터 확인',
+    evidence: ['가', '가'],
+  }
+  const plan = strategy(chart, [], selection, { timing, relations: [] })
+  assert.equal(plan.action, timing.action)
+  assert.equal(plan.risk, timing.caution)
+  assert.equal(plan.check, timing.check)
+  assert.equal(plan.pace, timing.explanation)
+  assert.equal(plan.evidence.filter((v) => v === '가').length, 1)
+  assert.notEqual(strategy(chart, [], { year: 2027, month: null }, { timing }).action, timing.action)
+  assert.equal(strategy(chart, [], selection).mode, undefined)
+})

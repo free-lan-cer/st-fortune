@@ -165,3 +165,23 @@
   font-size: 13px;
   color: #cad6ee;
 }
+.plan-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+}
+.plan-heading span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a8ecd9;
+  background: #183335;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.outlook .why p b {
+  color: #f2d3a0;
+  font-size: 14px;
+  margin-right: 4px;
+}

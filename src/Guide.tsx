@@ -181,7 +181,7 @@ function Detail({
         })}
       </div>
       <article className="topic" aria-live="polite">
-        <h3>{question ?? chosen.title}</h3>
+        <h3>{chosen.question ?? question ?? chosen.title}</h3>
         <dl className="plain-points">
           <dt>유리한 점</dt>
           <dd>{chosen.opportunity}</dd>
@@ -212,15 +212,15 @@ function Detail({
           <summary>
             이 조언이 나온 이유 <ChevronDown />
           </summary>
-          {focus && (
+          {focus && focus.question !== chosen.action && (
             <p>
-              <b>먼저 생각해볼 질문</b> {focus.question}
+              <b>함께 살필 점</b> {focus.question}
             </p>
           )}
           {focus && focus.groups.length > 0 && (
             <p>
-              {focus.period}을 더했을 때 직전 단계보다 {focus.groups.join('·')} 비중이 {focus.delta}%p 늘어
-              이 주제를 질문에 반영했어요.
+              {focus.period}을 반영하면 {focus.groups.join('·')} 비중이 직전 단계에서 {focus.delta}%p
+              늘어요. 이 수치는 명식 안에서 달라지는 비중이에요.
             </p>
           )}
           <p>

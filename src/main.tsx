@@ -1023,7 +1023,7 @@ function Cards({ draw, save, reset }: { draw: Draw; save: (d: Draw) => void; res
             </div>
           ))}
           <div className="tarot-advice">
-            <b>{draw.spread === '양자택일' ? '두 선택을 비교할 기준' : '이렇게 해봐요'}</b>
+            <b>{result.adviceLabel}</b>
             <p>{result.action}</p>
           </div>
           <details className="interpret-detail" key={topic + quarter}>

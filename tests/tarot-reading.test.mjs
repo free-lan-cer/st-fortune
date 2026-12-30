@@ -143,3 +143,63 @@ test('기다리기 선택에 먼저 안부를 묻는 조언을 붙이지 않고 
   assert.match(reading.steps[1].takeaway, /먼저 연락하지 않는 동안/)
   assert.notEqual(reading.paths[0].text, interpret(sample, '사업·부업').paths[0].text)
 })
+
+test('이미 끝난 면접과 시험은 준비 단계와 구분하고, 연락 거절은 모든 방향에서 존중한다', () => {
+  const after = draw('1카드', '면접은 이미 끝났어. 합격할까?')
+  const exam = draw('1카드', '시험을 치렀는데 결과가 어떨까?')
+  const blocked = draw('1카드', '연락하지 말라고 했는데 먼저 연락해도 될까?')
+  const trial = draw('1카드', '이 웹을 지금 공개할까?')
+  const variants = new Set()
+  for (let id = 0; id < 78; id++)
+    for (const reversed of [true, false]) {
+      const cards = [{ id, reversed }]
+      const result = interpret({ ...after, cards }, '취업·이직')
+      variants.add(result.action)
+      assert.match(result.title, /기다리는/)
+      assert.doesNotMatch(result.action, /공고에서 가장|면접에서 설명/)
+      assert.match(interpret({ ...exam, cards }, '학업·시험').title, /마친 시험/)
+      const boundary = interpret({ ...blocked, cards }, '연락·재회')
+      assert.match(boundary.action, /추가 연락은 멈춰/)
+      assert.equal(cardReading({ ...blocked, cards }, 0, '연락·재회').action, boundary.action)
+      const done = interpret({ ...trial, cards, question: '이미 웹을 공개했어. 다음은?' }, '창작·프로젝트')
+      assert.notEqual(done.action, interpret({ ...trial, cards }, '창작·프로젝트').action)
+    }
+  assert.equal(variants.size, 8)
+})
+
+test('중심 카드의 상징, 역방향, 질문 분야가 각 구간의 풀이에 반영된다', () => {
+  const sample = {
+    ...draw('3카드', '만든 프로젝트가 도움이 될까?'),
+    cards: [66, 17, 11].map((id) => ({ id, reversed: false })),
+  }
+  const original = interpret(sample, '창작·프로젝트')
+  assert.match(original.lead, /함께 만들고/)
+  assert.match(original.action, /유지에 든 시간/)
+  assert.notEqual(original.paths[0].text, interpret(sample, '연애·관계').paths[0].text)
+  sample.cards[2].reversed = true
+  assert.notEqual(interpret(sample, '창작·프로젝트').paths[0].text, original.paths[0].text)
+  sample.cards[1].id = 14
+  assert.notEqual(interpret(sample, '창작·프로젝트').lead, original.lead)
+})
+
+test('양자택일의 대기·잔류 선택은 요약과 카드별 조언 모두에 반영한다', () => {
+  const sample = draw('양자택일', '이직 아니면 현 직장 유지?')
+  sample.labels = [
+    '현재 상황',
+    '이직 · A의 과정',
+    '현 직장 유지 · B의 과정',
+    '이직 · A의 결과',
+    '현 직장 유지 · B의 결과',
+  ]
+  const result = interpret(sample, '취업·이직')
+  assert.equal(result.steps[1].takeaway, cardReading(sample, 4, '취업·이직').action)
+  assert.match(result.steps[1].takeaway, /업무량|맡고 싶은/)
+  sample.labels = [
+    '현재 상황',
+    '연락 · A의 과정',
+    '기다리기 · B의 과정',
+    '연락 · A의 결과',
+    '기다리기 · B의 결과',
+  ]
+  assert.equal(interpret(sample, '연락·재회').steps[1].takeaway, cardReading(sample, 4, '연락·재회').action)
+})

@@ -1,3 +1,5 @@
+import { contextFor, normalize as normalized, isPause } from './tarotContext.ts'
+import { contrast, pivot, destination, contextualEnd } from './tarotFlow.ts'
 import { nameOf, spreads, type Draw } from './tarot.ts'
 import { focusByTopic, headline } from './tarotFocus.ts'
 import { meaningOf, type Motif } from './tarotMeanings.ts'
@@ -195,10 +197,6 @@ const questionHints: [Topic, RegExp][] = [
   ],
 ]
 
-function normalized(question: string) {
-  return question.toLowerCase().replace(/\s+/g, '')
-}
-
 export function inferTopic(draw: Draw): Topic {
   if (draw.topic && topicNames.includes(draw.topic)) return draw.topic
   const subjects = [draw.question, ...(draw.spread === '양자택일' ? draw.labels.slice(1, 3) : [])]
@@ -213,11 +211,9 @@ export function inferTopic(draw: Draw): Topic {
   return '종합'
 }
 
-function waitingForReply(text: string) {
-  return /연락|답장|카톡|메시지/.test(text) && /올까|올지|오나|올려나|기다/.test(text)
-}
-
 function guidance(question: string, topic: Topic, motif: Motif) {
+  const situation = contextFor(topic, question, motif)
+  if (situation) return situation.action
   const text = normalized(question)
   const cautious = motif === 'wait' || motif === 'protect' || motif === 'heal' || motif === 'leave'
   if ((topic === '연애·관계' || topic === '연락·재회') && /재회|다시만날/.test(text)) {
@@ -226,10 +222,6 @@ function guidance(question: string, topic: Topic, motif: Motif) {
       : '다시 만났을 때 두 사람이 다르게 할 수 있는 일을 하나씩 이야기할 수 있는지 살펴봐요.'
   }
   if ((topic === '연애·관계' || topic === '연락·재회') && /연락|답장|카톡|메시지/.test(text)) {
-    if (waitingForReply(text))
-      return cautious
-        ? '기다릴 기한을 정하고 그동안 내 약속은 그대로 지켜요. 답이 없으면 거듭 연락하지 않고 시간을 두세요.'
-        : '답장이 오면 대화를 서로 이어 가는지 봐요. 먼저 연락이 올지는 카드로 알 수 없으니 내 일정을 비워 두지는 마세요.'
     return cautious
       ? '보내려는 메시지를 잠시 묵혀 봐요. 이미 답을 기다리는 중이라면 상대가 대화를 이어 갈 여유를 줘요.'
       : '답을 재촉하지 않는 짧은 안부 한 번이면 충분해요. 상대가 거리를 요청했다면 그 뜻을 존중해요.'
@@ -238,11 +230,6 @@ function guidance(question: string, topic: Topic, motif: Motif) {
     return cautious
       ? '한 번의 표정에 의미를 붙이기보다, 여유를 둔 뒤 상대가 먼저 대화를 이어 오는지 봐요.'
       : '관심의 단서는 서로 시간을 내는 행동에서 찾아봐요. 가볍게 제안하고 상대가 다른 날을 제안하거나 대화를 이어 가는지 봐요.'
-  }
-  if (topic === '창작·프로젝트' && /공개|출시|배포|업로드/.test(text)) {
-    return cautious
-      ? '공개가 망설여진다면 한두 명에게 먼저 보여줘요. 사용을 가로막는 문제가 있는지 확인한 뒤 공개 범위를 정해요.'
-      : '작은 버전을 먼저 보여주고 “어디에서 막혔어요?”라고 물어봐요. 같은 답이 반복되는 부분을 다음 수정 대상으로 잡아요.'
   }
   if ((topic === '직업·진로' || topic === '취업·이직') && /면접|지원할|이력서|합격/.test(text)) {
     return cautious
@@ -412,7 +399,10 @@ export function cardReading(draw: Draw, index: number, topic: Topic) {
     label,
     name: nameOf(card.id),
     question: questions[role],
-    action: guidance(draw.question, topic, meaning.motif),
+    action:
+      draw.spread === '양자택일' && index > 0
+        ? choiceAdvice(topic, draw.question, label, meaning.motif)
+        : guidance(draw.question, topic, meaning.motif),
   }
 }
 
@@ -506,7 +496,14 @@ const money: Arc = {
     heal: '조급함이 가라앉은 뒤에도 같은 선택을 원할지 생각해 봐요.',
   },
 }
-function connection(topic: Topic, from: Motif, to: Motif) {
+function connection(
+  topic: Topic,
+  first: Draw['cards'][number],
+  last: Draw['cards'][number],
+  continuation = false,
+) {
+  const from = meaningOf(first).motif,
+    to = meaningOf(last).motif
   const arc = ['연애·관계', '썸·속마음', '연락·재회', '결혼·가족', '친구·모임'].includes(topic)
     ? relationship
     : ['직업·진로', '취업·이직', '사업·부업', '창작·프로젝트'].includes(topic)
@@ -514,30 +511,29 @@ function connection(topic: Topic, from: Motif, to: Motif) {
       : ['금전·소비', '자산·투자'].includes(topic)
         ? money
         : undefined
-  return arc ? arc.from[from] + ' ' + arc.toward[to] : links[from][to]
+  if (arc) {
+    const area = arc === work ? 'work' : arc === money ? 'money' : 'people'
+    const opening = first.id === 66 && area !== 'work' ? arc.from[from] : (pivot(first) ?? arc.from[from])
+    const end = contextualEnd(last, area) ?? destination(last)
+    if (end && continuation) return end
+    return opening + ' ' + (end ?? arc.toward[to])
+  }
+  if (continuation && destination(last)) return destination(last)!
+  const opening = pivot(first)
+  return opening ? opening + ' ' + (destination(last) ?? meaningOf(last).text) : links[from][to]
 }
 
-function choiceAdvice(topic: Topic, label: string, motif: Motif) {
-  const text = normalized(label)
-  if (
-    ['연락·재회', '썸·속마음', '연애·관계'].includes(topic) &&
-    /기다|보류|하지않|안하|말까|안보내|안부묻지않|안연락|연락안|연락하지말|안한다|그냥두|가만히|지켜보/.test(
-      text,
-    )
-  ) {
-    if (motif === 'connect' || motif === 'begin' || motif === 'build')
-      return '먼저 연락하지 않는 동안 상대가 스스로 대화를 이어 오는지 봐요. 기다린다고 연락이 보장되지는 않아요.'
-    if (motif === 'leave' || motif === 'heal')
-      return '기다리는 시간을 내 생활로 채울 때 오히려 마음이 가벼워지는지 살펴요.'
-    return '언제까지 기다릴지 정하고 그동안 내 약속과 일상은 그대로 지켜요.'
-  }
-  return topics[topic][motif]
+function choiceAdvice(topic: Topic, question: string, label: string, motif: Motif) {
+  const situation = contextFor(topic, question, motif, label)
+  if (situation?.id === 'waiting' && /^(connect|begin|build)$/.test(motif))
+    return '먼저 연락하지 않는 동안 상대가 스스로 대화를 이어 오는지 봐요. 기다린다고 연락이 보장되지는 않아요.'
+  return situation?.action ?? topics[topic][motif]
 }
 
 export function interpret(draw: Draw, topic: Topic, quarter = 0) {
   const cards = draw.cards.map(meaningOf)
   const { spread, labels } = draw
-  const path = (positions: number[], label = '') => {
+  const path = (positions: number[], label = '', continuation = false) => {
     const [before, after] = positions.slice(-2)
     return {
       label,
@@ -546,17 +542,20 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
       text:
         positions.length === 1
           ? cards[positions[0]].text
-          : connection(topic, cards[before].motif, cards[after].motif),
+          : connection(topic, draw.cards[before], draw.cards[after], continuation),
     }
   }
   const route = (i: number) => {
     const suffix = ' · ' + spreads.양자택일[i]
     const name = labels[i].endsWith(suffix) ? labels[i].slice(0, -suffix.length) : labels[i]
     const letter = i === 1 ? 'A' : 'B'
-    return path(
+    const result = path(
       [i, i + 2],
       name === spreads.양자택일[i] || name === letter ? letter : letter + ' · ' + name,
     )
+    const scenario = contextFor(topic, draw.question, cards[i + 2].motif, name)
+    if (isPause(name) || scenario?.id === 'remain') result.text = cards[i + 2].text
+    return result
   }
   const custom = labels.some((label, i) => label !== spreads[spread][i])
   let focus = cards.length - 1
@@ -569,8 +568,8 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
   } else if (spread === '12카드') {
     const start = quarter * 3
     focus = start + 2
-    paths = [path([start, start + 1, start + 2])]
-    lead = connection(topic, cards[start].motif, cards[start + 1].motif)
+    paths = [path([start, start + 1, start + 2], '', true)]
+    lead = connection(topic, draw.cards[start], draw.cards[start + 1])
   } else if (custom && cards.length > 1) {
     const advice = labels.findIndex((label) => /조언|행동|방법/.test(label))
     if (advice >= 0) focus = advice
@@ -586,19 +585,24 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
         lead = cards[0].text
         break
       case '3카드':
-        paths = [path([0, 1, 2])]
-        lead = '과거에서 현재로 · ' + connection(topic, cards[0].motif, cards[1].motif)
+        paths = [path([0, 1, 2], '', true)]
+        lead = '과거에서 현재로 · ' + connection(topic, draw.cards[0], draw.cards[1])
         break
       case '4카드':
       case '5카드':
         focus = cards.length - 2
-        lead = '걸림돌 · ' + challenge[cards[focus - 1].motif]
+        lead =
+          (spread === '5카드' ? '원인' : '상황') +
+          ' · ' +
+          cards[focus - 2].text +
+          ' ' +
+          challenge[cards[focus - 1].motif]
         paths = [path(cards.map((_, i) => i))]
         break
       case '7카드':
         focus = 3
         paths = [path([0, 1, 2], '과거부터 가까운 미래'), path([4, 5, 3, 6], '주변 여건부터 결과')]
-        lead = '걸림돌 · ' + challenge[cards[5].motif]
+        lead = '주변 여건 · ' + cards[4].text + ' ' + challenge[cards[5].motif]
         break
     }
   }
@@ -607,17 +611,29 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
   const card = cards[focus]
   const sameOutcome = choice && cards[3].motif === cards[4].motif
   const sameProcess = choice && cards[1].motif === cards[2].motif
-  const comparison = sameOutcome
-    ? '두 결과의 주제가 비슷해요. 과정에서 감당할 부담을 기준으로 봐요. '
-    : sameProcess
-      ? '시작은 비슷하지만 결과에서 중요해지는 점이 달라요. '
-      : ''
-  const action = choice ? comparison + compareByTopic[topic] : guidance(draw.question, topic, card.motif)
-  const waiting = waitingForReply(normalized(draw.question))
-  const title =
-    waiting && (topic === '연락·재회' || topic === '연애·관계')
-      ? '기다리는 동안 내 생활의 기준을 정해요'
-      : headline(topic, card.motif)
+  const context = contextFor(topic, draw.question, card.motif)
+  const boundary = context?.id === 'boundary'
+  const action = boundary
+    ? context.action
+    : choice
+      ? contrast(draw.cards) + ' ' + compareByTopic[topic]
+      : guidance(draw.question, topic, card.motif)
+  const title = context?.title ?? headline(topic, card.motif)
+  if (context && !choice && !custom && spread === '3카드') {
+    const transitions: Record<string, string> = {
+      interview: '면접에서 받은 인상과 실제 합격 통보는 구분해요.',
+      waiting: '지금 확인할 수 있는 건 주고받은 말과 행동까지예요.',
+      published: '지금까지의 반응에서 반복해서 나타난 행동을 찾아봐요.',
+      exam: '시험장에서 느낀 난이도와 실제 결과 사이에는 차이가 있을 수 있어요.',
+      rest: '다음 약속을 잡기 전에 지금 여유가 얼마나 남았는지 살펴요.',
+    }
+    const next = transitions[context.id]
+    if (next) paths[0].text = next + ' ' + cards[2].text
+  }
+  if (boundary) {
+    lead = '상대가 직접 전한 뜻이 가장 분명한 단서예요.'
+    for (const p of paths) p.text = cards[p.positions.at(-1)!].text
+  }
   const main = draw.cards[focus]
   const basis = labels[focus] + ' · ' + nameOf(main.id) + (main.reversed ? ' 역방향' : ' 정방향')
   if (paths.length === 1 && paths[0].positions.length >= 3 && lead.endsWith(paths[0].text))
@@ -631,12 +647,22 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
       card: nameOf(draw.cards[i].id) + (draw.cards[i].reversed ? ' 역방향' : ''),
       text: labels[i] === '장애물' ? challenge[cards[i].motif] : cards[i].text,
     }))
-    const pivot = cards[sameOutcome ? positions[0] : positions[positions.length - 1]]
-    const takeaway = choice ? choiceAdvice(topic, label, pivot.motif) : ''
+    const takeaway = choice ? choiceAdvice(topic, draw.question, label, cards[positions.at(-1)!].motif) : ''
     return { label, sequence, takeaway }
   })
   if (choice && steps[0].takeaway === steps[1].takeaway) {
     for (const step of steps) step.takeaway = ''
   }
-  return { lead, paths, action, title, steps, basis, signal: lens.signal, caution: lens.caution }
+  const adviceLabel = choice && !boundary ? '두 선택을 비교할 기준' : '이렇게 해봐요'
+  return {
+    lead,
+    paths,
+    action,
+    title,
+    adviceLabel,
+    steps,
+    basis,
+    signal: context?.signal ?? lens.signal,
+    caution: context?.caution ?? lens.caution,
+  }
 }
