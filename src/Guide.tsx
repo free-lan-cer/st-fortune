@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   BriefcaseBusiness,
   Wallet,
@@ -89,7 +89,15 @@ function Evidence({ items }: { items: string[] }) {
   )
 }
 
-function Profile({ reading, profile: p }: { reading: Reading; profile?: Report['profile'] }) {
+function Profile({
+  reading,
+  profile: p,
+  detail,
+}: {
+  reading: Reading
+  profile?: Report['profile']
+  detail: ReactNode
+}) {
   const [index, pick] = useState(0)
   const talents = p?.talents ?? []
   const t = talents[index]
@@ -102,15 +110,18 @@ function Profile({ reading, profile: p }: { reading: Reading; profile?: Report['
         {korean(day)}일주 <em>{day}</em>
         {p && <span>{p.image.split(' · ')[1]}</span>}
       </h2>
-      {p && (
-        <details className="why pairing">
-          <summary>
-            기본 성향 자세히 <ChevronDown />
-          </summary>
-          <p>{p.dayDescription ?? p.question}</p>
-          <p>{p.dayGround}</p>
-        </details>
-      )}
+      <details className="why pairing day-detail">
+        <summary>
+          일주·명식 자세히 <ChevronDown />
+        </summary>
+        {p && (
+          <>
+            <p>{p.dayDescription ?? p.question}</p>
+            <p>{p.dayGround}</p>
+          </>
+        )}
+        {detail}
+      </details>
       <div className="traits">
         <h3>기질과 적성</h3>
         <dl>
@@ -235,6 +246,7 @@ function Detail({
 }
 
 type GuideProps = {
+  detail: ReactNode
   reading: Reading
   ages: number[]
   selected: Selection
@@ -245,6 +257,7 @@ type GuideProps = {
   decadeStart?: number
 }
 export function Guide({
+  detail,
   reading,
   ages,
   selected,
@@ -259,7 +272,7 @@ export function Guide({
   const { year, month } = selected
   return (
     <section className="panel surface guide">
-      <Profile reading={reading} profile={profile} />
+      <Profile reading={reading} profile={profile} detail={detail} />
       <div>
         <div className="guide-heading">
           <h2>

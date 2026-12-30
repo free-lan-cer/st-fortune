@@ -46,6 +46,15 @@ type Topic = {
   focus?: { period: string; groups: string[]; delta: number; question: string }
 }
 export type Report = {
+  spirits?: {
+    rules: string
+    rows: {
+      name: string
+      label: string
+      basis: string
+      matches: { position: string; pillar: string; scope: string }[]
+    }[]
+  }
   personality?: import('./personality').Estimate
   version: string
   timing?: {

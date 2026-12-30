@@ -1,0 +1,140 @@
+.day-detail .technical {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.day-detail .analysis-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.day-detail .analysis-tabs button {
+  padding: 9px 3px;
+  min-width: 0;
+  font-size: 13px;
+}
+.technical h1 {
+  margin-top: 12px;
+}
+.spirit-details > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+.spirit-details h3 svg {
+  width: 18px;
+  color: var(--gold);
+}
+.spirit-scope {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+}
+.spirit-scope button {
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.spirit-scope button[aria-pressed='true'] {
+  color: #a4e4dc;
+  background: #1c343f;
+  border-color: #639f9b;
+}
+.spirit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.spirit-grid article {
+  background: #101a2e;
+  padding: 16px;
+  border-radius: 13px;
+  min-width: 0;
+}
+.spirit-grid h4 {
+  margin: 5px 0 9px;
+  color: var(--gold);
+  font-size: 16px;
+}
+.spirit-grid article > b {
+  font-size: 14px;
+  color: #bce4dc;
+  font-weight: 550;
+}
+.spirit-grid small,
+.guide .spirit-basis {
+  color: var(--muted);
+  font-size: 13px;
+}
+.guide .spirit-grid p {
+  font-size: 14px;
+}
+.spirit-grid summary,
+.spirit-reference summary {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.spirit-positions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.spirit-positions span {
+  font-size: 13px;
+  padding: 3px 7px;
+  background: #243649;
+  border-radius: 6px;
+  color: #b9e6dc;
+}
+.spirit-reference {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+}
+.spirit-reference dl {
+  margin: 0;
+}
+.spirit-reference dl > div {
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff15;
+}
+.spirit-reference dt {
+  color: var(--gold);
+  font-size: 14px;
+}
+.spirit-reference dd {
+  margin: 4px 0;
+  color: #c7d4e7;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.spirit-empty {
+  padding: 13px;
+  background: #111b2e;
+  border-radius: 10px;
+}
+@media (max-width: 650px) {
+  .spirit-grid {
+    grid-template-columns: 1fr;
+  }
+  .day-detail .analysis-tabs button {
+    font-size: 12px;
+    padding: 9px 1px;
+  }
+  .day-detail .technical > div > h1 {
+    font-size: 20px;
+  }
+  .day-detail .technical table {
+    font-size: 12px;
+  }
+}
+@media print {
+  .spirit-grid article {
+    break-inside: avoid;
+  }
+}
