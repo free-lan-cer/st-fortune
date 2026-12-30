@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   History,
   Orbit,
+  Printer,
   RotateCcw,
   Sparkles,
 } from 'lucide-react'
@@ -156,20 +157,44 @@ function ReportView({
   back: () => void
 } & Pick<Props, 'save' | 'compare' | 'history'>) {
   const [name, setName] = useState('')
+  const printRoot = useRef<HTMLElement>(null)
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = []
+    function prepare() {
+      if (printRoot.current?.closest('[hidden]')) return
+      opened = Array.from(printRoot.current?.querySelectorAll<HTMLDetailsElement>('details:not([open])') ?? [])
+      opened.forEach(detail => { detail.open = true })
+    }
+    function restore() {
+      opened.forEach(detail => { detail.open = false })
+      opened = []
+    }
+    window.addEventListener('beforeprint', prepare)
+    window.addEventListener('afterprint', restore)
+    return () => {
+      window.removeEventListener('beforeprint', prepare)
+      window.removeEventListener('afterprint', restore)
+      restore()
+    }
+  }, [])
   const isLegacy = data.revision === legacy
   const total = totalFor(data.revision)
   return (
-    <section className="ms-wrap ms-results">
+    <section ref={printRoot} className="ms-wrap ms-results">
       <div className="line toolbar">
         <button onClick={back}>
           <ArrowLeft />
           검사 홈
+        </button>
+        <button onClick={() => window.print()}>
+          <Printer />결과지 출력
         </button>
         <button onClick={history}>
           <History />내 기록
         </button>
       </div>
       <div className="ms-sheet surface">
+        <div className="ms-print-heading">my star · MBTI 성향 결과지</div>
         <div className="ms-result-title">
           <div className="ms-kicker">
             {entry ? entry.name + ' · ' + new Date(entry.id).toLocaleDateString('ko-KR') : frameName(frame)}{' '}

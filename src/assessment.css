@@ -300,3 +300,35 @@ dialog.ms-popup {
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }
+
+.ms-print-heading { display: none; }
+@media print {
+  @page { size: A4; margin: 15mm; }
+  :root { color-scheme: light; }
+  html, body { background: white !important; color: #192438 !important; }
+  header, footer, dialog, .toast, main > div:not(:has(.ms-results)),
+  .ms-results .toolbar, .ms-results .ms-save, .ms-results .ms-save + p,
+  .ms-results .ms-saved, .ms-results .ms-restart, .ms-results .ms-changes,
+  .ms-results summary svg { display: none !important; }
+  main { width: 100%; max-width: none; margin: 0; }
+  .ms-results { max-width: none; }
+  .ms-results .ms-sheet { padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .ms-results, .ms-results * {
+    color: #192438 !important; background-color: transparent !important;
+    background-image: none !important; text-shadow: none !important; box-shadow: none !important;
+  }
+  .ms-results .ms-print-heading { display: block; font-size: 12pt; border-bottom: 1px solid #9da9b8; padding-bottom: 8pt; margin-bottom: 16pt; }
+  .ms-results p, .ms-results .ms-caption { font-size: 10pt; line-height: 1.65; }
+  .ms-results .ms-result-title h1 { font-size: 30pt; }
+  .ms-results .ms-result-title h2 { font-size: 16pt; }
+  .ms-results .ms-heading { font-size: 15pt; }
+  .ms-results .ms-axis, .ms-results .ms-portrait > div, .ms-results .ms-facet {
+    break-inside: avoid; border: 1px solid #ced5dd; border-radius: 5pt; padding: 10pt; margin-top: 10pt;
+  }
+  .ms-results .ms-life { padding: 0; }
+  .ms-results summary { font-size: 11pt; color: #192438; }
+  .ms-results h2, .ms-results h3, .ms-results summary { break-after: avoid; }
+  .ms-results .ms-line { background: #76b9b2 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ms-results .ms-line i { background: #e3b967 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ms-results .ms-line::after { background: #192438 !important; }
+}
