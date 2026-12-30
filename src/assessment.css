@@ -332,3 +332,9 @@ dialog.ms-popup {
   .ms-results .ms-line i { background: #e3b967 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .ms-results .ms-line::after { background: #192438 !important; }
 }
+
+.ms-share-tools {display:flex;gap:8px;margin:0 0 12px;}
+.ms-share-tools button {flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#18273d;color:var(--gold);font-size:14px;}
+.ms-share-notice {margin:0 0 12px;font-size:13px;}
+.ms-share-text {width:100%;height:240px;padding:12px;margin-bottom:12px;}
+@media print {.ms-share-tools,.ms-share-notice,.ms-share-text {display:none!important}}

@@ -8,6 +8,8 @@ import {
   History,
   Orbit,
   Printer,
+  Share2,
+  Copy,
   RotateCcw,
   Sparkles,
 } from 'lucide-react'
@@ -157,6 +159,47 @@ function ReportView({
   back: () => void
 } & Pick<Props, 'save' | 'compare' | 'history'>) {
   const [name, setName] = useState('')
+  const [shareNotice, setShareNotice] = useState('')
+  const [manualCopy, setManualCopy] = useState(false)
+  const nickname = entry?.name || name.trim()
+  const shareText = [
+    '✦ my star · 나의 성향',
+    [nickname, frame ? frameName(frame) : '', typeLabel(data.type)].filter(Boolean).join(' · '),
+    data.portrait?.title || '상황에 따라 두 성향이 함께 나타나요.',
+    '',
+    ...data.axes.map(a => {
+      const names: Record<string, string> = { E:'외향', I:'내향', S:'감각', N:'직관', T:'사고', F:'감정', J:'판단', P:'인식' }
+      return a.pair[0]+' '+names[a.pair[0]]+' '+pct(a.score)+' · '+a.pair[1]+' '+names[a.pair[1]]+' '+pct(100-a.score)
+    }),
+    '',
+    ...(data.portrait ? [
+      '💡 나의 강점', data.portrait.talent,
+      '', '🌱 실천 팁', data.portrait.experiment,
+    ] : data.axes.map(a => a.note)),
+    ...(data.axes.some(a=>a.near) ? ['', '양쪽이 가까운 축은 상황에 따라 달라질 수 있어요.'] : []),
+    '', '나도 해 보기', 'https://free-lan-cer.github.io/st-fortune/#mbti',
+    'my star 자체 성향 검사 · 자기 이해를 위한 참고 결과',
+  ].join('\n')
+  async function copySummary() {
+    try {
+      await navigator.clipboard.writeText(shareText)
+      setManualCopy(false)
+      setShareNotice('요약을 복사했어요. 단톡방 입력창에 붙여넣어 주세요.')
+    } catch {
+      setManualCopy(true)
+      setShareNotice('아래 요약을 길게 눌러 복사해 주세요.')
+    }
+  }
+  async function shareSummary() {
+    if (!navigator.share) { await copySummary(); return }
+    try {
+      await navigator.share({title:'my star · '+typeLabel(data.type), text:shareText})
+      setShareNotice('')
+    } catch (error) {
+      if (error instanceof Error && error.name==='AbortError') return
+      await copySummary()
+    }
+  }
   const printRoot = useRef<HTMLElement>(null)
   useEffect(() => {
     let opened: HTMLDetailsElement[] = []
@@ -193,6 +236,12 @@ function ReportView({
           <History />내 기록
         </button>
       </div>
+      <div className="ms-share-tools">
+        <button onClick={shareSummary}><Share2/>단톡방에 공유</button>
+        <button onClick={copySummary}><Copy/>요약 복사</button>
+      </div>
+      {shareNotice && <p className="ms-share-notice" role="status">{shareNotice}</p>}
+      {manualCopy && <textarea className="ms-share-text" aria-label="공유할 결과 요약" readOnly value={shareText} onFocus={e=>e.currentTarget.select()}/>}
       <div className="ms-sheet surface">
         <div className="ms-print-heading">my star · MBTI 성향 결과지</div>
         <div className="ms-result-title">
