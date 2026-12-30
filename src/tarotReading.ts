@@ -1,8 +1,100 @@
 import { nameOf, spreads, type Draw } from './tarot.ts'
+import { focusByTopic, headline } from './tarotFocus.ts'
 import { meaningOf, type Motif } from './tarotMeanings.ts'
 
 type Advice = Record<Motif, string>
 const topics = {
+  '오늘의 운세': {
+    begin:
+      '오늘 미뤄 온 일 하나를 10분만 시작해요. 어디서부터 손대야 할지 보이면 거기까지만 해도 충분해요.',
+    build: '저녁에 끝냈다고 말하고 싶은 일 하나를 골라 가장 집중되는 시간에 먼저 해요.',
+    connect: '요즘 고마웠던 사람에게 어떤 행동이 도움이 됐는지 한 줄로 전해 봐요.',
+    review: '오늘 결정할 일 중 다시 바꾸기 어려운 것부터 금액과 시간을 한 번 더 확인해요.',
+    protect: '새 부탁을 받으면 오늘 이미 잡힌 약속을 보고 가능한 시간부터 말해요.',
+    wait: '지금 답할 필요가 없는 메시지는 일단 초안만 쓰고 한 시간 뒤에 다시 읽어 봐요.',
+    leave: '오늘 할 일 중 안 해도 아무도 곤란해지지 않는 것 하나를 목록에서 빼요.',
+    heal: '오늘 일정 사이에 아무것도 하지 않아도 되는 짧은 시간을 남겨 둬요.',
+  },
+  '썸·속마음': {
+    begin: '함께 좋아하는 주제로 짧게 말을 걸어 봐요. 상대도 질문을 돌려주는지 살펴요.',
+    build: '한 번의 호의보다 먼저 시간을 내거나 약속을 지키는 행동이 이어지는지 봐요.',
+    connect: '“그 얘기 더 듣고 싶은데 주말에 잠깐 커피 어때요?”처럼 편하게 답할 제안을 해봐요.',
+    review: '직접 들은 말과 그 말에 내가 붙인 뜻을 따로 적어요. 헷갈리는 부분은 가볍게 물어봐요.',
+    protect: '내 쪽에서만 만남을 이어가고 있다면 다음 제안까지 공간을 남겨요.',
+    wait: '답장 속도 하나로 결론을 내리기 어려워요. 대화나 만남을 서로 이어 가는지 살펴봐요.',
+    leave: '거절이나 거리 두기 의사가 있었다면 그대로 존중하고 내 일상으로 관심을 돌려요.',
+    heal: '호감을 확인하려 애쓰기 전에 같이 있을 때 내가 편안하게 말할 수 있었는지 돌아봐요.',
+  },
+  '연락·재회': {
+    begin: '서로 연락해도 편한 사이라면 짧은 안부 한 번으로 대화할 의향을 물어봐요.',
+    build: '다시 이어가려면 지난번에 어려웠던 약속을 앞으로 어떻게 지킬 수 있을지 이야기해요.',
+    connect: '둘 다 대화를 원할 때 “그때 내 말이 어떻게 들렸는지 듣고 싶어”처럼 대화를 열어 봐요.',
+    review: '그리운 마음과 헤어지게 된 이유를 나눠 봐요. 그때의 문제가 지금도 남았는지 확인해요.',
+    protect: '이미 메시지를 남겼다면 추가로 재촉하지 말고, 연락하지 말아 달라는 뜻은 존중해요.',
+    wait: '답을 기다리는 동안 내 일정을 비워 놓지 말고, 언제까지 기다릴지 스스로 정해 봐요.',
+    leave: '연락을 멈추기로 했다면 보내고 싶던 말은 내 메모에 남기고 다시 읽을 날을 정해요.',
+    heal: '지금 필요한 게 대화인지, 미안함이나 외로움을 덜 시간인지 먼저 살펴요.',
+  },
+  '결혼·가족': {
+    begin: '함께 바꾸고 싶은 생활 습관 한 가지만 골라 이번 주에 시험해 봐요.',
+    build: '생활비와 돌봄, 쉬는 시간을 일주일 일정에 같이 표시해 실제 부담을 확인해요.',
+    connect: '서로에게 고마웠던 일과 도움이 필요한 일을 한 가지씩 번갈아 말해 봐요.',
+    review: '가족이라 당연하게 여긴 약속을 꺼내 각자가 생각한 역할과 기한이 같은지 확인해요.',
+    protect: '내가 감당할 수 있는 시간과 비용을 말하고 그 이상은 누구와 나눌지 정해요.',
+    wait: '감정이 커진 대화는 잠깐 쉬고 둘 다 이야기할 수 있는 구체적인 시간을 다시 잡아요.',
+    leave: '이미 형편이 달라졌다면 예전 분담을 고집하지 말고 최근 일정에 맞춰 다시 나눠요.',
+    heal: '부담이 큰 주제는 잠시 내려놓고 서로 편히 쉴 수 있는 시간을 한 번씩 확보해요.',
+  },
+  '친구·모임': {
+    begin: '관심 있는 모임에 한 번 참여해 보고 다음에도 편하게 가고 싶은지 살펴봐요.',
+    build: '꾸준히 만나고 싶은 사람과 무리 없이 반복할 수 있는 간격으로 약속을 잡아요.',
+    connect: '여럿에게 잘 보이려 애쓰기보다 대화가 잘 통했던 한 사람에게 안부를 전해요.',
+    review: '모임 뒤 어떤 대화에서 편했고 언제 억지로 맞췄는지 떠올려 봐요.',
+    protect: '시간이나 회비가 부담된다면 가능한 일정과 금액을 먼저 말해요.',
+    wait: '첫 만남의 어색함이 낯선 분위기 때문인지 확인하고 다음 약속을 잡아도 돼요.',
+    leave: '계속 의무감만 남는 자리라면 한 번 쉬어 보고 반가움이 남는지 봐요.',
+    heal: '많은 사람이 모이는 자리가 지친다면 편한 사람과 짧은 산책을 제안해 봐요.',
+  },
+  '취업·이직': {
+    begin: '관심 있는 공고 한 곳에 맞춰 가장 비슷한 경험을 이력서 첫 줄로 옮겨 봐요.',
+    build: '직접 해결한 문제 한 건을 맡은 역할, 행동, 결과 순서로 정리하고 말로 연습해요.',
+    connect: '그 일을 해 본 사람에게 실제 하루 일정과 처음 예상했던 것의 차이를 물어봐요.',
+    review: '지금 자리와 새 자리의 업무 범위, 보상, 이동 시간을 같은 기준으로 적어 봐요.',
+    protect: '이동 날짜를 확정하기 전에 시작일, 맡을 일, 보상 조건을 글로 확인해요.',
+    wait: '결과를 기다리는 동안 안내받은 회신 날짜를 확인하고 다른 가능성도 열어 둬요.',
+    leave: '그만두고 싶은 원인이 업무인지 조직인지 나눠 보고 새 자리에서 반복될지 확인해요.',
+    heal: '쉬고 난 날에도 바꾸고 싶은 조건이 그대로인지 보고 이직의 우선순위를 정해요.',
+  },
+  '사업·부업': {
+    begin: '한 사람에게 제공할 수 있는 가장 작은 서비스를 정하고 먼저 수요를 물어봐요.',
+    build: '두 번째 의뢰에도 그대로 쓸 수 있는 작업 순서와 가격표를 만들어 봐요.',
+    connect: '잠재 고객에게 최근 비슷한 문제를 어떻게 해결했고 무엇에 돈을 썼는지 물어봐요.',
+    review: '받을 금액에서 실제 비용을 뺀 뒤 준비와 수정까지 걸리는 시간으로 나눠 봐요.',
+    protect: '본업과 휴식을 지킬 수 있게 한 주에 받을 건수와 무료 수정 횟수를 정해요.',
+    wait: '고정비를 늘리기 전에 실제 문의가 반복되는지 확인할 기간을 정해요.',
+    leave: '시간이 가장 많이 드는 상품이나 작업 한 가지를 쉬어 보고 매출과 여유를 비교해요.',
+    heal: '피로가 쌓였다면 새 주문부터 줄이고 지금 고객에게 약속한 일과 쉴 날을 확보해요.',
+  },
+  '자산·투자': {
+    begin: '새로 관심이 생긴 이유와 어떤 상황에서 손실이 생기는지 먼저 한 줄씩 써 봐요.',
+    build: '정해 둔 계획과 실제로 돈을 쓴 기록을 맞춰 보고 지키기 어려웠던 이유를 찾아요.',
+    connect: '다른 사람에게 들은 전망은 원자료의 날짜와 가정을 확인하고 내 조건과 비교해요.',
+    review: '처음 기대한 이유와 지금까지 확인된 사실을 나눠 보고 어떤 근거가 달라졌는지 점검해요.',
+    protect: '당장 써야 할 돈과 오래 묶여도 되는 돈을 구분하고 손실이 생활에 미칠 영향을 적어 봐요.',
+    wait: '가격을 확인하기 전에 어떤 정보가 더 필요하고 언제 확인할 수 있는지 정해요.',
+    leave: '이미 쓴 돈이 아까워 결정을 미루는지, 앞으로도 유지할 근거가 있는지 나눠 봐요.',
+    heal: '만회하고 싶은 마음이 크다면 결정을 잠깐 멈추고 처음 정해 둔 원칙을 다시 읽어 봐요.',
+  },
+  '이사·주거': {
+    begin: '관심 있는 동네를 평일에 직접 걸어 보고 일상에서 자주 갈 곳까지 걸리는 시간을 재요.',
+    build: '한 달 고정비와 이사할 때만 드는 비용을 나눠 지금 집과 비교해요.',
+    connect: '같이 살 사람과 꼭 필요한 조건을 하나씩 고르고 서로 양보할 부분을 정해요.',
+    review: '낮에 본 집이라면 저녁의 소음과 귀갓길도 확인해요. 약속한 수리 항목은 글로 받아요.',
+    protect: '입주일이 밀릴 경우 머물 곳과 추가 비용을 확인한 뒤 일정을 맞춰요.',
+    wait: '궁금한 관리비나 수리 일정의 답을 받아본 뒤 다시 방문할 날짜를 잡아요.',
+    leave: '지금 집에서 불편한 점을 적고 새집에서도 같은 문제가 생길지 직접 확인해요.',
+    heal: '집에서 가장 편해야 할 시간을 떠올리고 빛과 소음, 휴식 공간부터 살펴봐요.',
+  },
   '연애·관계': {
     begin: '함께 하고 싶은 일을 하나만 제안하고 상대가 다른 날짜나 방법을 제시할 여지를 남겨 봐요.',
     build: '작은 약속이 실제로 지켜지는지, 연락과 만남이 서로에게 편한 속도인지 살펴봐요.',
@@ -108,6 +200,7 @@ function normalized(question: string) {
 }
 
 export function inferTopic(draw: Draw): Topic {
+  if (draw.topic && topicNames.includes(draw.topic)) return draw.topic
   const subjects = [draw.question, ...(draw.spread === '양자택일' ? draw.labels.slice(1, 3) : [])]
   for (const subject of subjects) {
     const text = normalized(subject)
@@ -120,17 +213,23 @@ export function inferTopic(draw: Draw): Topic {
   return '종합'
 }
 
+function waitingForReply(text: string) {
+  return /연락|답장|카톡|메시지/.test(text) && /올까|올지|오나|올려나|기다/.test(text)
+}
+
 function guidance(question: string, topic: Topic, motif: Motif) {
   const text = normalized(question)
   const cautious = motif === 'wait' || motif === 'protect' || motif === 'heal' || motif === 'leave'
-  if (topic === '연애·관계' && /재회|다시만날/.test(text)) {
+  if ((topic === '연애·관계' || topic === '연락·재회') && /재회|다시만날/.test(text)) {
     return cautious
       ? '그리움이 커진 것과 헤어졌던 이유가 달라진 것을 나눠 봐요. 서로 대화할 의사가 있는지도 중요해요.'
       : '다시 만났을 때 두 사람이 다르게 할 수 있는 일을 하나씩 이야기할 수 있는지 살펴봐요.'
   }
-  if (topic === '연애·관계' && /연락|답장|카톡|메시지/.test(text)) {
-    if (/올까|올지|올까요|오나|올려나|기다/.test(text))
-      return '연락을 기다릴 기한을 스스로 정해 봐요. 답이 왔을 때는 다음 대화를 상대도 이어가는지 살펴요.'
+  if ((topic === '연애·관계' || topic === '연락·재회') && /연락|답장|카톡|메시지/.test(text)) {
+    if (waitingForReply(text))
+      return cautious
+        ? '기다릴 기한을 정하고 그동안 내 약속은 그대로 지켜요. 답이 없으면 거듭 연락하지 않고 시간을 두세요.'
+        : '답장이 오면 대화를 서로 이어 가는지 봐요. 먼저 연락이 올지는 카드로 알 수 없으니 내 일정을 비워 두지는 마세요.'
     return cautious
       ? '보내려는 메시지를 잠시 묵혀 봐요. 이미 답을 기다리는 중이라면 상대가 대화를 이어 갈 여유를 줘요.'
       : '답을 재촉하지 않는 짧은 안부 한 번이면 충분해요. 상대가 거리를 요청했다면 그 뜻을 존중해요.'
@@ -145,16 +244,48 @@ function guidance(question: string, topic: Topic, motif: Motif) {
       ? '공개가 망설여진다면 한두 명에게 먼저 보여줘요. 사용을 가로막는 문제가 있는지 확인한 뒤 공개 범위를 정해요.'
       : '작은 버전을 먼저 보여주고 “어디에서 막혔어요?”라고 물어봐요. 같은 답이 반복되는 부분을 다음 수정 대상으로 잡아요.'
   }
-  if (topic === '직업·진로' && /면접|지원할|이력서|합격/.test(text)) {
+  if ((topic === '직업·진로' || topic === '취업·이직') && /면접|지원할|이력서|합격/.test(text)) {
     return cautious
       ? '채용 과정에서 확인하지 못한 역할과 근무 조건을 적어 봐요. 결과를 기다리는 중이라면 안내받은 일정부터 확인해요.'
       : '공고에서 가장 중요한 요구 사항 하나를 고르고, 비슷한 문제를 어떻게 풀었는지 결과와 함께 짧게 설명해 봐요.'
   }
-  if (topic === '직업·진로' && /퇴사|이직|옮길|옮겨/.test(text)) {
+  if ((topic === '직업·진로' || topic === '취업·이직') && /퇴사|이직|옮길|옮겨/.test(text)) {
     return cautious
       ? '지금 힘든 조건 하나를 적고, 옮길 곳에서도 그 조건이 반복되는지 확인한 뒤 퇴사 시점을 정해요.'
       : '관심 있는 공고 하나를 골라 현재 일과 실제 업무, 보상, 출퇴근 시간을 비교해요. 빠진 조건은 면접에서 질문해요.'
   }
+  if (topic === '사업·부업' && /퇴근|병행|본업|시간|주말/.test(text)) {
+    return cautious
+      ? '일주일에 한 번만 짧게 시험하고 다음 날 본업이나 수면에 영향이 있으면 분량을 줄여요.'
+      : '퇴근 후 쓸 수 있는 시간 안에 끝낼 일 한 건을 정해요. 준비와 연락에 든 시간도 따로 기록해요.'
+  }
+  if (topic === '자산·투자') {
+    if (/손실|손절|본전|물타기|만회/.test(text))
+      return cautious
+        ? '본전까지 걸리는 시간은 알 수 없어요. 손실이 더 커질 경우 미뤄야 할 생활 계획이 있는지부터 살펴요.'
+        : '처음 결정했을 때의 이유를 적고 달라진 사실에 표시해요. 손실을 빨리 만회하고 싶은 마음과 구분해 봐요.'
+    return topics[topic][motif]
+  }
+  if (topic === '학업·시험' && /합격|붙을|점수|성적/.test(text))
+    return cautious
+      ? '가장 최근 시험에서 몰라서 틀린 문제와 시간이 부족한 문제를 나눠요. 더 많은 쪽부터 보완해요.'
+      : '실제 시험 시간에 맞춰 한 회를 풀고, 목표 점수까지 더 맞혀야 할 문제 수를 세어 봐요.'
+  if (topic === '이사·주거' && /출근|통근|거리|교통|직장/.test(text))
+    return cautious
+      ? '퇴근이 늦어지는 날을 떠올려 보세요. 막차 시간과 집까지 걸리는 시간을 직접 확인해요.'
+      : '평일 출근 시간에 집 앞에서 직장까지 가 봐요. 대기 시간과 환승까지 더해 현재 동선과 비교해요.'
+  if (topic === '결혼·가족' && /생활비|돈|지출|비용/.test(text))
+    return cautious
+      ? '함께 쓰는 비용 중 한쪽이 계속 감당하는 항목이 있는지 봐요. 가사와 돌봄에 쓰는 시간도 포함해요.'
+      : '한 달 동안의 공동 지출을 같이 적어 보고 각자 부담할 금액과 자유롭게 쓸 몫을 함께 정해요.'
+  if (topic === '친구·모임' && /나갈|나가볼|참석|갈까|참여/.test(text))
+    return cautious
+      ? '피로와 의무감 때문에 망설인다면 한 번 쉬어 가요. 다시 보고 싶은 사람이 있다면 따로 안부를 전해요.'
+      : '일찍 돌아올 시간을 정해 두고 참여해 봐요. 한 사람과라도 다음에 이어 가고 싶은 대화가 있었는지 돌아봐요.'
+  if (topic === '생활·마음' && /휴식|쉴까|번아웃|피곤|지쳐/.test(text))
+    return cautious
+      ? '오늘 미뤄도 되는 일 하나를 빼고 쉬는 시간을 비워 둬요. 쉰 뒤에 남은 일을 다시 정해도 돼요.'
+      : '잠깐 걷기와 조용히 혼자 쉬기 중 더 끌리는 쪽을 골라요. 끝난 뒤 마음이 가벼워졌는지 확인해요.'
   if (/언제|시기|타이밍/.test(text)) {
     return (
       (cautious ? '다시 움직일 조건부터 정해 봐요. ' : '시작해도 좋을 신호를 작게 확인해요. ') +
@@ -286,6 +417,16 @@ export function cardReading(draw: Draw, index: number, topic: Topic) {
 }
 
 const compareByTopic: Record<Topic, string> = {
+  '오늘의 운세': '오늘 저녁에 끝낸 일이 남는 쪽과 쉴 여유가 남는 쪽을 따로 살펴요.',
+  '썸·속마음': '어느 쪽에서 내 의사를 편히 말하고 상대의 실제 반응도 자연스럽게 확인할 수 있을까요?',
+  '연락·재회': '연락했을 때와 기다렸을 때 각각 내 마음을 지키면서 상대의 선택도 존중할 수 있는지 봐요.',
+  '결혼·가족': '두 선택에서 각자 부담할 시간과 비용, 쉴 수 있는 날을 함께 비교해요.',
+  '친구·모임': 'A와 B에서 누구를 만나는지, 다녀온 뒤 내게 어떤 기분이 남을지 떠올려요.',
+  '취업·이직':
+    '출퇴근을 포함한 하루 일정과 실제 업무, 내가 직접 결정할 수 있는 범위를 두 자리에서 비교해요.',
+  '사업·부업': '같은 시간을 썼을 때 실제로 남는 금액과 두 번째 의뢰로 이어질 근거가 각각 있는지 봐요.',
+  '자산·투자': '각 선택에 돈이 얼마나 오래 묶이는지, 손실이 나면 어떤 생활 계획이 바뀌는지 비교해요.',
+  '이사·주거': '한 달 고정비와 일주일 이동 시간을 각각 계산한 뒤 둘 중 포기하기 어려운 조건을 골라요.',
   '연애·관계':
     '두 선택에서 내 마음을 표현할 여지와 상대가 편하게 거절할 여지가 각각 얼마나 있는지 비교해요.',
   '직업·진로':
@@ -295,6 +436,102 @@ const compareByTopic: Record<Topic, string> = {
   '창작·프로젝트': '같은 일주일을 쓴다면 어느 쪽에서 실제 사용자의 반응을 먼저 확인할 수 있을지 봐요.',
   '생활·마음': '각 선택을 한 다음 날 내 몸과 마음에 남을 여유까지 생각해 봐요.',
   종합: '두 결과 중 더 끌리는 쪽을 고른 뒤, 그 과정에서 감수할 시간과 부담까지 받아들일 수 있는지 봐요.',
+}
+
+// Context applies to the transition as well as the practical advice.
+type Arc = { from: Advice; toward: Advice }
+const relationship: Arc = {
+  from: {
+    begin: '먼저 다가가고 싶다면',
+    build: '만남이나 대화가 이어져 왔다면',
+    connect: '서로 마음이 통한다고 느꼈다면',
+    review: '상대의 말이 자꾸 마음에 걸린다면',
+    protect: '내 입장을 지키는 데 힘이 들었다면',
+    wait: '서로의 반응을 기다리고 있다면',
+    leave: '거리를 둘 필요를 느꼈다면',
+    heal: '서운했던 마음이 조금 가라앉았다면',
+  },
+  toward: {
+    begin: '다음 대화를 어떤 마음으로 시작하고 싶은지 생각해 봐요.',
+    build: '작은 약속을 지키는 행동이 꾸준히 이어지는지 봐요.',
+    connect: '관심과 대화가 양쪽에서 오가는지가 중요해져요.',
+    review: '직접 들은 말과 내가 짐작한 뜻을 구분할 때예요.',
+    protect: '어디까지 편하게 받아들일 수 있는지 먼저 정해요.',
+    wait: '아직 확인되지 않은 마음을 서둘러 결론 내리지 않아도 돼요.',
+    leave: '한쪽만 애쓰던 부분에서 한 걸음 물러나 봐요.',
+    heal: '다음 대화를 생각할 때 마음이 편안한지부터 살펴봐요.',
+  },
+}
+const work: Arc = {
+  from: {
+    begin: '새 일을 시작할 기회가 보인다면',
+    build: '실력을 꾸준히 쌓아 왔다면',
+    connect: '다른 사람과 뜻이 맞았다면',
+    review: '여러 방법을 비교하고 있다면',
+    protect: '맡은 일을 지키기도 빠듯했다면',
+    wait: '결정이나 답변이 늦어지고 있다면',
+    leave: '지금 방식의 한계를 느꼈다면',
+    heal: '의욕이 조금씩 돌아오고 있다면',
+  },
+  toward: {
+    begin: '작은 시도로 내 생각을 확인할 때예요.',
+    build: '한 번의 성과를 다음에도 낼 수 있는 방법이 중요해져요.',
+    connect: '함께할 사람이나 결과물을 쓸 사람의 의견이 실마리가 될 수 있어요.',
+    review: '원하던 조건이 실제로 갖춰졌는지 비교해 봐요.',
+    protect: '새 요청을 받을 때 감당할 수 있는 분량부터 확인해요.',
+    wait: '무엇이 확인돼야 다음 단계로 갈 수 있을지 정해 둬요.',
+    leave: '들인 노력에 비해 얻는 게 적은 일부터 정리해 봐요.',
+    heal: '다시 무리하지 않도록 쉴 시간을 일정에 넣어 봐요.',
+  },
+}
+const money: Arc = {
+  from: {
+    begin: '새로운 기회에 눈길이 간다면',
+    build: '꾸준히 돈을 모아 왔다면',
+    connect: '주변의 권유가 마음에 남았다면',
+    review: '비용과 이득을 따져 보고 있다면',
+    protect: '지켜야 할 돈이 걱정된다면',
+    wait: '언제 결정해야 할지 고민이라면',
+    leave: '기존 계획을 바꾸고 싶다면',
+    heal: '돈 걱정이 조금 줄었다면',
+  },
+  toward: {
+    begin: '처음 세운 가정을 실제 금액으로 확인해 봐요.',
+    build: '몇 달 뒤에도 같은 생활을 유지할 수 있는지가 중요해져요.',
+    connect: '함께 돈을 쓰거나 약속한 사람에게 어떤 영향이 갈지 살펴봐요.',
+    review: '눈에 보이는 금액 외에 추가 비용까지 확인할 때예요.',
+    protect: '이미 쓸 곳이 정해진 돈이 얼마나 되는지 먼저 살펴봐요.',
+    wait: '조건이 불분명한 채로 서두르지 않아도 돼요.',
+    leave: '계획을 끝내거나 바꿀 때 드는 비용도 고려해요.',
+    heal: '조급함이 가라앉은 뒤에도 같은 선택을 원할지 생각해 봐요.',
+  },
+}
+function connection(topic: Topic, from: Motif, to: Motif) {
+  const arc = ['연애·관계', '썸·속마음', '연락·재회', '결혼·가족', '친구·모임'].includes(topic)
+    ? relationship
+    : ['직업·진로', '취업·이직', '사업·부업', '창작·프로젝트'].includes(topic)
+      ? work
+      : ['금전·소비', '자산·투자'].includes(topic)
+        ? money
+        : undefined
+  return arc ? arc.from[from] + ' ' + arc.toward[to] : links[from][to]
+}
+
+function choiceAdvice(topic: Topic, label: string, motif: Motif) {
+  const text = normalized(label)
+  if (
+    ['연락·재회', '썸·속마음', '연애·관계'].includes(topic) &&
+    /기다|보류|하지않|안하|말까|안보내|안부묻지않|안연락|연락안|연락하지말|안한다|그냥두|가만히|지켜보/.test(
+      text,
+    )
+  ) {
+    if (motif === 'connect' || motif === 'begin' || motif === 'build')
+      return '먼저 연락하지 않는 동안 상대가 스스로 대화를 이어 오는지 봐요. 기다린다고 연락이 보장되지는 않아요.'
+    if (motif === 'leave' || motif === 'heal')
+      return '기다리는 시간을 내 생활로 채울 때 오히려 마음이 가벼워지는지 살펴요.'
+    return '언제까지 기다릴지 정하고 그동안 내 약속과 일상은 그대로 지켜요.'
+  }
+  return topics[topic][motif]
 }
 
 export function interpret(draw: Draw, topic: Topic, quarter = 0) {
@@ -307,7 +544,9 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
       positions,
       keywords: positions.map((i) => cards[i].keyword).join(' → '),
       text:
-        positions.length === 1 ? cards[positions[0]].text : links[cards[before].motif][cards[after].motif],
+        positions.length === 1
+          ? cards[positions[0]].text
+          : connection(topic, cards[before].motif, cards[after].motif),
     }
   }
   const route = (i: number) => {
@@ -331,8 +570,8 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
     const start = quarter * 3
     focus = start + 2
     paths = [path([start, start + 1, start + 2])]
-    lead = links[cards[start].motif][cards[start + 1].motif]
-  } else if (custom) {
+    lead = connection(topic, cards[start].motif, cards[start + 1].motif)
+  } else if (custom && cards.length > 1) {
     const advice = labels.findIndex((label) => /조언|행동|방법/.test(label))
     if (advice >= 0) focus = advice
     paths = [path(cards.map((_, i) => i))]
@@ -348,14 +587,13 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
         break
       case '3카드':
         paths = [path([0, 1, 2])]
-        lead = links[cards[0].motif][cards[1].motif]
+        lead = '과거에서 현재로 · ' + connection(topic, cards[0].motif, cards[1].motif)
         break
       case '4카드':
       case '5카드':
         focus = cards.length - 2
         lead = '걸림돌 · ' + challenge[cards[focus - 1].motif]
-        paths = [path([0, focus - 1, focus, focus + 1])]
-        if (spread === '5카드') lead = '배경 · ' + cards[1].keyword + ' / ' + lead
+        paths = [path(cards.map((_, i) => i))]
         break
       case '7카드':
         focus = 3
@@ -364,8 +602,41 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
         break
     }
   }
-  if (paths.length === 1 && paths[0].text === lead) lead = cards[focus].text
-  const action =
-    spread === '양자택일' ? compareByTopic[topic] : guidance(draw.question, topic, cards[focus].motif)
-  return { lead, paths, action }
+  const choice = spread === '양자택일'
+  const lens = focusByTopic[topic]
+  const card = cards[focus]
+  const sameOutcome = choice && cards[3].motif === cards[4].motif
+  const sameProcess = choice && cards[1].motif === cards[2].motif
+  const comparison = sameOutcome
+    ? '두 결과의 주제가 비슷해요. 과정에서 감당할 부담을 기준으로 봐요. '
+    : sameProcess
+      ? '시작은 비슷하지만 결과에서 중요해지는 점이 달라요. '
+      : ''
+  const action = choice ? comparison + compareByTopic[topic] : guidance(draw.question, topic, card.motif)
+  const waiting = waitingForReply(normalized(draw.question))
+  const title =
+    waiting && (topic === '연락·재회' || topic === '연애·관계')
+      ? '기다리는 동안 내 생활의 기준을 정해요'
+      : headline(topic, card.motif)
+  const main = draw.cards[focus]
+  const basis = labels[focus] + ' · ' + nameOf(main.id) + (main.reversed ? ' 역방향' : ' 정방향')
+  if (paths.length === 1 && paths[0].positions.length >= 3 && lead.endsWith(paths[0].text))
+    lead = cards[paths[0].positions[1]].text
+  if (choice && sameOutcome && sameProcess) {
+    for (const p of paths) p.text = cards[p.positions[1]].text
+  }
+  const steps = paths.map(({ positions, label }) => {
+    const sequence = positions.map((i) => ({
+      label: labels[i],
+      card: nameOf(draw.cards[i].id) + (draw.cards[i].reversed ? ' 역방향' : ''),
+      text: labels[i] === '장애물' ? challenge[cards[i].motif] : cards[i].text,
+    }))
+    const pivot = cards[sameOutcome ? positions[0] : positions[positions.length - 1]]
+    const takeaway = choice ? choiceAdvice(topic, label, pivot.motif) : ''
+    return { label, sequence, takeaway }
+  })
+  if (choice && steps[0].takeaway === steps[1].takeaway) {
+    for (const step of steps) step.takeaway = ''
+  }
+  return { lead, paths, action, title, steps, basis, signal: lens.signal, caution: lens.caution }
 }

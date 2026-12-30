@@ -283,3 +283,119 @@
     font-size: 13px;
   }
 }
+
+.choose-topic h1 {
+  margin-bottom: 6px;
+  font: 700 clamp(21px, 4vw, 27px)/1.4 var(--serif);
+}
+.topic-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.topic-grid button {
+  border: 1px solid #374662;
+  background: #10192e;
+  padding: 16px 12px;
+  border-radius: 12px;
+  justify-content: flex-start;
+  color: #eef1fe;
+  font-size: 15px;
+  font-weight: 500;
+}
+.topic-grid button:hover,
+.topic-grid button:focus-visible {
+  background: #263451;
+  border-color: #d7bf90;
+}
+.topic-grid svg {
+  color: var(--gold);
+  width: 19px;
+  height: 19px;
+}
+.topic-grid button:nth-child(n + 3):nth-child(-n + 8) svg {
+  color: #f2b5be;
+}
+.topic-grid button:nth-child(n + 9):nth-child(-n + 12) svg {
+  color: #b1cafa;
+}
+.topic-grid button:nth-child(n + 13) svg {
+  color: #98dccd;
+}
+.tarot .line .change-topic {
+  font-size: 18px;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.tarot-story .reading-conclusion {
+  color: #fae3b9;
+  margin: 5px 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.interpret-detail {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.interpret-detail summary {
+  padding-top: 10px;
+  justify-content: space-between;
+  width: 100%;
+}
+.interpret-detail h4 {
+  margin: 12px 0 6px;
+  color: var(--gold);
+}
+.position-meaning {
+  margin: 10px 0;
+}
+.position-meaning small {
+  color: #b7cef3;
+}
+.interpret-detail .choice-action {
+  color: #a5dbd0;
+}
+.interpret-detail dl {
+  margin: 10px 0 0;
+  border-top: 1px solid var(--line);
+}
+.interpret-detail dt {
+  color: #98dccd;
+  margin-top: 10px;
+  font-weight: 600;
+}
+.interpret-detail dt:last-of-type {
+  color: #ffbe99;
+}
+.interpret-detail dd {
+  margin: 3px 0;
+}
+@media (max-width: 760px) {
+  .tarot.choose-topic {
+    padding: 20px 14px;
+  }
+  .topic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .topic-grid button {
+    min-height: 52px;
+    padding: 10px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .topic-grid svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 355px) {
+  .topic-grid button {
+    font-size: 13px;
+    padding: 8px;
+    gap: 5px;
+  }
+  .tarot .line .change-topic {
+    font-size: 16px;
+  }
+}

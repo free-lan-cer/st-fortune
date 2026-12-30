@@ -32,6 +32,8 @@ import '@fontsource/nanum-myeongjo/700.css'
 import '@fontsource-variable/noto-sans-kr'
 import './style.css'
 import './tarot.css'
+import { TarotTopics } from './TarotTopics'
+import { focusByTopic } from './tarotFocus'
 import { cardReading, inferTopic, interpret, topicNames, type Topic } from './tarotReading'
 import {
   initial,
@@ -225,10 +227,10 @@ function App() {
                 </div>
                 {!entries.length && <p className="empty">아직 저장한 기록이 없어요.</p>}
                 {entries.map((e) => {
-                  const title = 'birth' in e ? e.name || e.birth.name || '저장한 명식' : e.draw.question || '질문 없음'
+                  const title = 'birth' in e ? e.name || e.birth.name || '저장한 명식' : e.draw.question || e.draw.topic || '질문 없음'
                   const description = 'birth' in e
                     ? `${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.unknown ? '생시 미상' : e.birth.hour + ':' + (e.birth.minute || '00')} · ${e.birth.city}`
-                    : `${e.draw.spread} · ${new Date(e.id).toLocaleDateString('ko-KR')}`
+                    : [e.draw.spread, e.draw.question && e.draw.topic, new Date(e.id).toLocaleDateString('ko-KR')].filter(Boolean).join(' · ')
                   return (
                     <div className="line entry" key={e.id}>
                       <button onClick={() => open(e)}>
@@ -520,9 +522,9 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
     <div className="stack">
       <Toolbar back={edit} label="정보 수정" save={save} saveLabel="명식 저장" />
       {b.name?.trim() && <h1 className="reading-name">{b.name.trim()}님의 명식</h1>}
-      <Guide selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} decadeStart={decadeStart} />
-      <section className="surface panel technical">
-        <h2>만세력 상세</h2>
+      <Guide reading={r} ages={ages} selected={selected} select={select} elapsed={elapsed} remote={remote} boundary={r.boundary} decadeStart={decadeStart} />
+      <details className="surface panel technical">
+        <summary>만세력 상세 · 명식과 대운표 <ChevronDown /></summary>
         <div className="analysis-tabs" role="group" aria-label="만세력 상세 항목">
           {['명식표', '강약·용신', '대운·세운'].map((label, i) => (
             <button key={label} aria-pressed={sheet === i} onClick={() => setSheet(i)}>
@@ -703,12 +705,13 @@ function Results({ b, r, edit, save }: { b: Birth; r: Reading; edit: () => void;
             </div>
           </div>
         )}
-      </section>
+      </details>
     </div>
   )
 }
 
 function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
+  const [topic, setTopic] = useState<Topic>()
   const [spread, setSpread] = useState<Spread>('3카드')
   const [labels, setLabels] = useState(spreads[spread])
   const [question, ask] = useState('')
@@ -742,13 +745,17 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
       cards: indices.map((i) => deck[i]),
       spread,
       question,
+      topic,
       labels: positions,
     })
   }
+  if (!topic) return <TarotTopics choose={(next) => {setTopic(next); top()}} />
   return (
     <section className="stack surface panel tarot">
       <div className="line">
-        <h1>타로 리딩</h1>
+        <button className="change-topic" aria-label={'주제 변경 · ' + topic} onClick={() => {setTopic(undefined); top()}}>
+          <ArrowLeft />{topic}
+        </button>
         <label>
           <input
             className="toggle"
@@ -759,6 +766,13 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
           역방향 포함
         </label>
       </div>
+      <input
+        aria-label="질문"
+        placeholder={focusByTopic[topic].example}
+        value={question}
+        maxLength={500}
+        onChange={(e) => ask(e.target.value)}
+      />
       <div className="spreads" role="group" aria-label="스프레드">
         {(Object.keys(spreads) as Spread[]).map((s) => (
           <button
@@ -772,13 +786,6 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
           </button>
         ))}
       </div>
-      <input
-        aria-label="질문"
-        placeholder="어떤 고민이 있나요? (선택)"
-        value={question}
-        maxLength={500}
-        onChange={(e) => ask(e.target.value)}
-      />
       {choice && (
         <div className="row">
           <input
@@ -876,7 +883,7 @@ function Tarot({ onDraw }: { onDraw: (draw: Draw) => void }) {
 function Cards({ draw, save, reset }: { draw: Draw; save: (d: Draw) => void; reset: () => void }) {
   const [zoom, select] = useState(0)
   const [quarter, setQuarter] = useState(0)
-  const [topic, setTopic] = useState<Topic>(() => draw.topic ?? inferTopic(draw))
+  const [topic, setTopic] = useState<Topic>(() => inferTopic(draw))
   const modal = useRef<HTMLDialogElement>(null)
   const active = draw.cards[zoom]
   const detail = cardReading(draw, zoom, topic)
@@ -1006,6 +1013,7 @@ function Cards({ draw, save, reset }: { draw: Draw; save: (d: Draw) => void; res
               카드별 해설 <ChevronRight />
             </button>
           </div>
+          {draw.spread !== '양자택일' && <h3 className="reading-conclusion">{result.title}</h3>}
           {result.lead && <p>{result.lead}</p>}
           {result.paths.map((path) => (
             <div className="tarot-path" key={path.positions.join('-')}>
@@ -1015,9 +1023,29 @@ function Cards({ draw, save, reset }: { draw: Draw; save: (d: Draw) => void; res
             </div>
           ))}
           <div className="tarot-advice">
-            <b>{topic} 조언</b>
+            <b>{draw.spread === '양자택일' ? '두 선택을 비교할 기준' : '이렇게 해봐요'}</b>
             <p>{result.action}</p>
           </div>
+          <details className="interpret-detail" key={topic + quarter}>
+            <summary>풀이 근거와 주의할 점 <ChevronDown /></summary>
+            {!year && draw.spread !== '양자택일' && <small>조언의 중심 카드 · {result.basis}</small>}
+            {result.steps.map((step, i) => (
+              <div key={i}>
+                {step.label && <h4>{step.label}</h4>}
+                {step.sequence.map((item, j) => (
+                  <div key={j} className="position-meaning">
+                    <small>{item.label} · {item.card}</small>
+                    <p>{item.text}</p>
+                  </div>
+                ))}
+                {step.takeaway && <p className="choice-action">{step.takeaway}</p>}
+              </div>
+            ))}
+            <dl>
+              <dt>확인할 신호</dt><dd>{result.signal}</dd>
+              <dt>주의할 점</dt><dd>{result.caution}</dd>
+            </dl>
+          </details>
         </div>
         <details className="tarot-prompt" ref={preview}>
           <summary>

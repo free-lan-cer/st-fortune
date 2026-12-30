@@ -413,10 +413,10 @@ summary::-webkit-details-marker {
 summary svg {
   width: 15px;
 }
-details[open] summary svg:last-child {
+details[open] > summary svg:last-child {
   transform: rotate(180deg);
 }
-details[open] summary {
+details[open] > summary {
   margin-bottom: 14px;
 }
 .options p {

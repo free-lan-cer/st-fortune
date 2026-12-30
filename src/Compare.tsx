@@ -16,7 +16,7 @@ function difference(n: number) {
   return (n > 0 ? '+' : '') + Number(n.toFixed(1)) + '%p'
 }
 const scopeNames: Record<string, string> = {
-  원국: '태어난 때',
+  원국: '원래 명식',
   대운: '10년 흐름',
   세운: '한 해',
   월운: '한 달',
@@ -41,7 +41,7 @@ function PeriodReading({
   report: Report
   decadeStart?: number
 }) {
-  const [stage, set] = useState('세운')
+  const [stage, set] = useState(report.period.month ? '월운' : '세운')
   const { timeline, period } = report
   const target = timeline.find((t) => t.label === stage)
     ?? timeline.find((t) => t.label === '세운')

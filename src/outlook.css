@@ -1,0 +1,167 @@
+.outlook-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.outlook-picks button {
+  flex-direction: column;
+  border: 1px solid #394965;
+  background: #10192d;
+  border-radius: 12px;
+  padding: 10px 2px;
+  gap: 4px;
+  font-size: 15px;
+}
+.outlook-picks span {
+  color: #bccae1;
+  font-size: 13px;
+}
+.outlook-picks [aria-pressed='true'] {
+  background: #183038;
+  color: #abefda;
+  border-color: #73b8ad;
+}
+.outlook-picks [aria-pressed='true'] span {
+  color: #bef6e8;
+}
+.gameplan {
+  border-radius: 14px;
+  background: #0e182d;
+  padding: 16px 18px;
+}
+.gameplan h3 {
+  font: 700 21px/1.48 var(--serif);
+  color: #ffe6b9;
+  margin: 4px 0 14px;
+}
+.guide .plain-points {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 0 0 10px;
+}
+.guide .plain-points dt {
+  color: #9de5ce;
+  font-weight: 600;
+  font-size: 14px;
+}
+.guide .plain-points dt:nth-of-type(2) {
+  color: #ffc19b;
+}
+.guide .plain-points dt:nth-of-type(3) {
+  color: var(--gold);
+}
+.guide .plain-points dd {
+  margin: 0;
+  color: #e2e8f7;
+  font-size: inherit;
+  line-height: inherit;
+}
+.guide .year-bridge.why {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 7px;
+}
+.guide .year-bridge.why summary {
+  color: var(--gold);
+  min-height: 35px;
+  width: 100%;
+}
+.guide .life-reading {
+  margin-top: 12px;
+  border-top: 0;
+  padding-top: 4px;
+}
+.guide .life-reading h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.life-reading h2 small {
+  font-weight: 400;
+  font-size: 13px;
+}
+.guide .topic h3 {
+  font: 700 19px/1.55 var(--serif);
+}
+.guide .topic {
+  padding: 14px 0 6px;
+}
+.guide .topic .example-case {
+  color: #f2e1bd;
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.guide .topic .action-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--field);
+  margin: 12px 0 8px;
+}
+.guide .action-box b {
+  color: var(--gold);
+  margin-right: 5px;
+}
+.guide .time-options {
+  margin-top: 10px;
+}
+.time-options[open] summary {
+  margin-bottom: 5px;
+}
+.guide .time-options p {
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+.guide .detailed-fortune {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.guide .detailed-fortune > summary,
+.technical > summary {
+  width: 100%;
+  justify-content: space-between;
+}
+.guide .detailed-fortune > summary {
+  color: #e6d0a6;
+  min-height: 34px;
+}
+.technical > summary {
+  font-size: 17px;
+  color: #e2e8f7;
+  font-weight: 600;
+}
+@media (max-width: 650px) {
+  .gameplan {
+    padding: 12px 13px;
+  }
+  .gameplan h3 {
+    font-size: 18px;
+  }
+  .guide .plain-points {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .guide .plain-points dt {
+    font-size: 13px;
+    padding-top: 1px;
+  }
+  .outlook-picks span {
+    font-size: 12px;
+  }
+  .outlook-picks button {
+    font-size: 14px;
+  }
+  .guide .guide-heading h2 {
+    font-size: 18px;
+  }
+  .guide .guide-heading .back-now {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
+.year-bridge summary small {
+  display: block;
+  font-size: 13px;
+  color: #cad6ee;
+}
