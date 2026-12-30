@@ -46,6 +46,7 @@ type Topic = {
   focus?: { period: string; groups: string[]; delta: number; question: string }
 }
 export type Report = {
+  personality?: import('./personality').Estimate
   version: string
   timing?: {
     scope: string
@@ -142,7 +143,7 @@ export function matches(data: Report, request: ReturnType<typeof payload>) {
 
 export function reportPrompt(report: Report, selected: Selection) {
   return [
-    periodLabel(selected) + ' · 월하의 참고 해석',
+    periodLabel(selected) + ' · my star의 참고 해석',
     ...report.notes,
     report.overview.title,
     report.overview.text,

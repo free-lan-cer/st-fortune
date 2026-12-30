@@ -32,6 +32,10 @@ import '@fontsource/nanum-myeongjo/700.css'
 import '@fontsource-variable/noto-sans-kr'
 import './style.css'
 import './tarot.css'
+import './personality.css'
+import { Personality } from './Personality'
+import { TestsContext } from './StarCompare'
+import { loadTests, testsKey, writeLocal, type SavedTest } from './personality'
 import { TarotTopics } from './TarotTopics'
 import { focusByTopic } from './tarotFocus'
 import { cardReading, inferTopic, interpret, topicNames, type Topic } from './tarotReading'
@@ -61,17 +65,24 @@ function getHistory(): Entry[] {
   }
 }
 const top = () => window.scrollTo(0, 0)
+const currentPage = () =>
+  location.hash === '#mbti' ? 'mbti' : location.hash === '#tarot' ? 'tarot' : 'saju'
 function App() {
-  const [page, setPage] = useState(location.hash === '#tarot' ? 'tarot' : 'saju')
+  const [page, setPage] = useState(currentPage)
   const [birth, setBirth] = useState(initial)
   const [reading, setReading] = useState<Reading>()
   const [draw, setDraw] = useState<Draw>()
+  const [tests, setTests] = useState(loadTests)
+  const [viewTest, view] = useState<SavedTest>()
+  const [compareId, pickTest] = useState<number>()
+  const [comparePending, requestCompare] = useState(false)
   const [records, setRecords] = useState(getHistory)
   const [message, notify] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     function route() {
-      setPage(location.hash === '#tarot' ? 'tarot' : 'saju')
+      if (currentPage() !== 'saju') requestCompare(false)
+      setPage(currentPage())
       top()
     }
     window.addEventListener('hashchange', route)
@@ -93,18 +104,26 @@ function App() {
       return false
     }
   }
+  function persistTests(next: SavedTest[]) {
+    if (!writeLocal(testsKey, next)) {
+      notify('검사 결과를 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.')
+      return false
+    }
+    setTests(next)
+    return true
+  }
   function save(tarotDraw?: Draw) {
     const name = birth.name?.trim().slice(0, 30) || '나의 명식'
-    const entry =
-      tarotDraw ? { id: Date.now(), draw: tarotDraw } : { id: Date.now(), birth: { ...birth }, name }
-    const rest =
-      !tarotDraw
-        ? records.filter(
-            (e) =>
-              !('birth' in e) ||
-              Object.keys(initial).some((k) => e.birth[k as keyof Birth] !== birth[k as keyof Birth]),
-          )
-        : records
+    const entry = tarotDraw
+      ? { id: Date.now(), draw: tarotDraw }
+      : { id: Date.now(), birth: { ...birth }, name }
+    const rest = !tarotDraw
+      ? records.filter(
+          (e) =>
+            !('birth' in e) ||
+            Object.keys(initial).some((k) => e.birth[k as keyof Birth] !== birth[k as keyof Birth]),
+        )
+      : records
     if (persist([entry, ...rest].slice(0, 50))) notify('이 브라우저에 저장했어요.')
   }
   function open(e: Entry) {
@@ -124,48 +143,95 @@ function App() {
       <header>
         <div className="bar">
           <a className="brand" href="#saju" onClick={() => setReading(undefined)}>
-            <MoonStar size={33} strokeWidth={1.4} />
-            월하
+            <Sparkles size={33} strokeWidth={1.4} />
+            my star
           </a>
           <nav>
             {[
-              ['saju', '사주 만세력'],
+              ['saju', '사주'],
               ['tarot', '타로'],
+              ['mbti', 'MBTI'],
             ].map(([id, label], i) => (
               <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
-                {i ? <Layers /> : <Orbit />}
-                {label}
+                {i === 2 ? <UserRound /> : i ? <Layers /> : <Orbit />}
+                <span>
+                  {label}
+                  {i === 0 && <span className="nav-extra"> 만세력</span>}
+                </span>
               </a>
             ))}
           </nav>
-          <button className="records" onClick={() => dialog.current?.showModal()}>
-            <History />내 기록
+          <button aria-label="내 기록" className="records" onClick={() => dialog.current?.showModal()}>
+            <History />
+            <span>내 기록</span>
           </button>
         </div>
       </header>
       <main>
-        <div hidden={page !== 'saju'}>
-          {reading ? (
-            <Results
-              key={JSON.stringify(birth)}
-              b={birth}
-              r={reading}
-              save={() => save()}
-              edit={() => {
-                setReading(undefined)
-                top()
-              }}
-            />
-          ) : (
-            <Form
-              b={birth}
-              set={setBirth}
-              show={(r) => {
-                setReading(r)
-                top()
-              }}
-            />
-          )}
+        <TestsContext.Provider
+          value={{
+            tests,
+            compareId,
+            pickTest,
+            pending: comparePending && page === 'saju',
+            requestCompare,
+            alias: birth.name?.trim(),
+          }}
+        >
+          <div hidden={page !== 'saju'}>
+            {comparePending && !reading && (
+              <div className="ms-prompt">
+                <p>사주와 비교할 명식을 입력하거나 저장한 명식을 선택해 주세요.</p>
+                <button onClick={() => dialog.current?.showModal()}>
+                  <History />내 기록
+                </button>
+                <button aria-label="비교 취소" onClick={() => requestCompare(false)}>
+                  <X />
+                </button>
+              </div>
+            )}
+            {reading ? (
+              <Results
+                key={JSON.stringify(birth)}
+                b={birth}
+                r={reading}
+                save={() => save()}
+                edit={() => {
+                  setReading(undefined)
+                  top()
+                }}
+              />
+            ) : (
+              <Form
+                b={birth}
+                set={setBirth}
+                show={(r) => {
+                  setReading(r)
+                  top()
+                }}
+              />
+            )}
+          </div>
+        </TestsContext.Provider>
+        <div hidden={page !== 'mbti'}>
+          <Personality
+            view={viewTest}
+            open={view}
+            records={tests}
+            history={() => dialog.current?.showModal()}
+            save={(entry) => {
+              if (!persistTests([entry, ...tests])) return false
+              view(entry)
+              pickTest(entry.id)
+              notify('내 기록에 검사 결과를 저장했어요.')
+              return true
+            }}
+            compare={(entry) => {
+              pickTest(entry.id)
+              requestCompare(true)
+              location.hash = 'saju'
+            }}
+          />
         </div>
         <div hidden={page !== 'tarot'}>
           {draw ? (
@@ -189,7 +255,7 @@ function App() {
         </div>
       </main>
       <footer>
-        월하 <span>✦</span> 사주와 타로는 자기 이해를 위한 참고 자료예요.
+        my star <span>✦</span> 나의 성격과 재능, 잠재력과 운의 흐름
       </footer>
       <dialog
         ref={dialog}
@@ -205,8 +271,47 @@ function App() {
               <X />
             </button>
           </div>
-          {[page, page === 'saju' ? 'tarot' : 'saju'].map((kind) => {
-            const entries = records.filter((e) => ('birth' in e) === (kind === 'saju'))
+          {Array.from(new Set([page, 'saju', 'tarot', 'mbti'])).map((kind) => {
+            if (kind === 'mbti')
+              return (
+                <section key={kind} className="record-group">
+                  <h3>MBTI 검사 기록</h3>
+                  {!tests.length && <p className="empty">아직 저장한 검사 결과가 없어요.</p>}
+                  {tests.map((test) => (
+                    <div className="line entry" key={test.id}>
+                      <button
+                        onClick={() => {
+                          view(test)
+                          pickTest(test.id)
+                          location.hash = 'mbti'
+                          dialog.current?.close()
+                          top()
+                        }}
+                      >
+                        <b>
+                          {test.name} · {test.result.type}
+                        </b>
+                        <small>{new Date(test.id).toLocaleString('ko-KR')}</small>
+                      </button>
+                      <button
+                        aria-label={test.name + ' 검사 삭제'}
+                        onClick={() => {
+                          if (!confirm('이 검사 결과를 삭제할까요?')) return
+                          if (!persistTests(tests.filter((t) => t.id !== test.id))) return
+                          if (test.id === viewTest?.id) view(undefined)
+                          if (test.id === compareId) {
+                            pickTest(undefined)
+                            requestCompare(false)
+                          }
+                        }}
+                      >
+                        <Trash2 />
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              )
+            const entries = records.filter((e) => 'birth' in e === (kind === 'saju'))
             return (
               <section key={kind} className="record-group">
                 <div className="line">
@@ -227,10 +332,20 @@ function App() {
                 </div>
                 {!entries.length && <p className="empty">아직 저장한 기록이 없어요.</p>}
                 {entries.map((e) => {
-                  const title = 'birth' in e ? e.name || e.birth.name || '저장한 명식' : e.draw.question || e.draw.topic || '질문 없음'
-                  const description = 'birth' in e
-                    ? `${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.unknown ? '생시 미상' : e.birth.hour + ':' + (e.birth.minute || '00')} · ${e.birth.city}`
-                    : [e.draw.spread, e.draw.question && e.draw.topic, new Date(e.id).toLocaleDateString('ko-KR')].filter(Boolean).join(' · ')
+                  const title =
+                    'birth' in e
+                      ? e.name || e.birth.name || '저장한 명식'
+                      : e.draw.question || e.draw.topic || '질문 없음'
+                  const description =
+                    'birth' in e
+                      ? `${e.birth.calendar} ${e.birth.year}.${e.birth.month}.${e.birth.day} · ${e.birth.unknown ? '생시 미상' : e.birth.hour + ':' + (e.birth.minute || '00')} · ${e.birth.city}`
+                      : [
+                          e.draw.spread,
+                          e.draw.question && e.draw.topic,
+                          new Date(e.id).toLocaleDateString('ko-KR'),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
                   return (
                     <div className="line entry" key={e.id}>
                       <button onClick={() => open(e)}>
@@ -240,7 +355,8 @@ function App() {
                       <button
                         aria-label={title + ' 삭제'}
                         onClick={() => {
-                          if (confirm('이 기록을 삭제할까요?')) persist(records.filter((item) => item !== e))
+                          if (confirm('이 기록을 삭제할까요?'))
+                            persist(records.filter((item) => item !== e))
                         }}
                       >
                         <Trash2 />
@@ -458,7 +574,7 @@ function Form({ b, set, show }: { b: Birth; set: (b: Birth) => void; show: (r: R
           </p>
         </details>
         <small className="transmission">
-          생활 풀이에는 명식과 선택한 운만 월하 API로 보내요. 입력한 생년월일시와 출생 지역은 서버로 보내지
+          생활 풀이에는 명식과 선택한 운만 my star API로 보내요. 입력한 생년월일시와 출생 지역은 서버로 보내지
           않아요.
         </small>
         {error && <p role="alert">{error}</p>}

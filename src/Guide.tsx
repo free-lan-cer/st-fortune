@@ -16,9 +16,10 @@ import './guide.css'
 import { profileSummary, topicQuestion } from './strategy'
 import { Outlook } from './Outlook'
 
-const endpoint =
-  (import.meta.env.VITE_SAJU_API || 'https://st-future-api.play00.workers.dev').replace(/\/$/, '') +
-  '/v1/reading'
+import { apiRoot } from './starApi'
+import { StarCompare } from './StarCompare'
+
+const endpoint = apiRoot + '/reading'
 
 export function useReading(r: Reading, ages: number[], selection: Selection) {
   const body = JSON.stringify(payload(r, ages, selection))
@@ -327,6 +328,7 @@ export function Guide({
             </p>
           ))}
       </div>
+      <StarCompare report={report} />
       <section id="guide" className="life-reading">
         <h2>
           분야별 운세 <small>{periodLabel(selected)}</small>
