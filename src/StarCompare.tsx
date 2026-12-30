@@ -1,11 +1,11 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { ArrowRight, ChevronDown, Sparkles, X } from 'lucide-react'
 import { Balance } from './Balance'
+import { StemBreakdown, StageRelations } from './StemBreakdown'
 import {
   contrast,
   domains,
   pairs,
-  pct,
   poles,
   stamp,
   typeLabel,
@@ -170,6 +170,7 @@ function Breakdown({
               양쪽이 가까운 축은 {near.join(', ')}예요. 작은 점수 차이로 글자가 바뀔 수 있어요.
             </p>
           )}
+          <StemBreakdown sources={active} stage={stage} />
           <Picker saved={saved} />
           {saved && <p>{contrast(stage, saved)}</p>}
           {pairs.map((pair, i) => {
@@ -195,29 +196,7 @@ function Breakdown({
               </article>
             )
           })}
-          <details className="ms-other">
-            <summary>
-              십성과 점수 계산 근거
-              <ChevronDown />
-            </summary>
-            <p>
-              월지에 가장 큰 비중을 두고 천간과 지장간의 십성을 함께 봤어요. 각 십성에 정한 점수를 비중대로
-              평균한 다음 원국과 운의 비율을 적용했어요.
-            </p>
-            {active.map((s) => (
-              <div className="ms-source" key={s.label}>
-                <b>
-                  {s.label} {s.pillar} · {s.dominant}
-                </b>
-                <p>{s.note}</p>
-                <small>{s.scores.map((n, i) => pairs[i][0] + ' ' + pct(n)).join(' · ')}</small>
-              </div>
-            ))}
-            <p>
-              각 수치는 E·S·T·J 쪽 비율이에요. 반대쪽은 100%에서 이 값을 빼면 돼요. 검사 기록은 사주 점수
-              계산에 쓰지 않아요.
-            </p>
-          </details>
+          <StageRelations stage={stage} />
           <p className="ms-caption">
             십성의 의미를 성향에 빗댄 my star의 자체 기준이에요. 심리학적으로 검증된 성격 예측은 아니에요.
           </p>

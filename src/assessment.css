@@ -226,3 +226,77 @@ dialog.ms-popup {
 .ms-quiz .ms-paired .ms-option button:hover:not(:disabled):not([aria-pressed='true']):not(:active) {
   color: #e0e8f7;
 }
+.ms-stems {
+  margin: 14px 0;
+  background: #111b31;
+  padding: 13px;
+  border-radius: 13px;
+}
+.ms-stems summary,
+.ms-links-detail summary {
+  width: 100%;
+  justify-content: space-between;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.ms-stems > summary,
+.ms-results .ms-axis .ms-tie {
+  color: var(--mint);
+}
+.ms-stems h3,
+.ms-links-detail h3 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.ms-stem-table {
+  margin: 8px 0;
+  table-layout: auto;
+  background: #1b263f;
+}
+.ms-stem-table caption {
+  text-align: left;
+  color: var(--quiet);
+  padding: 4px;
+  font-size: 13px;
+}
+.ms-stem-table th,
+.ms-stem-table td {
+  font-size: 13px;
+  font-weight: 450;
+  padding: 9px 3px;
+  height: auto;
+}
+.ms-stem-table tr td:last-child {
+  color: var(--mint);
+  font-weight: 600;
+}
+.ms-stem-group {
+  margin-top: 16px;
+}
+.ms-stem-group h3 {
+  color: var(--gold);
+}
+.ms-stem-group small {
+  display: block;
+  margin-top: 6px;
+  color: var(--quiet);
+}
+.ms-stem-row {
+  font-size: 13px;
+  padding: 10px 0;
+  line-height: 1.9;
+  border-top: 1px solid var(--line);
+}
+.ms-stem-row div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: #d6deef;
+}
+.ms-stem-row div span:last-child {
+  color: var(--mint);
+}
+.ms-links-detail .ms-stem-group details {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}

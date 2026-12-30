@@ -238,9 +238,18 @@ function ReportView({
           <article key={a.pair} className="ms-axis">
             <h3>
               {domains[i]}
-              {a.near && <small>{a.letter === 'X' ? '동점' : '양쪽이 가까워요'}</small>}
+              {a.near && (
+                <small>
+                  {a.letter === 'X'
+                    ? '동점'
+                    : a.tieReason
+                      ? '동점 · ' + a.letter + ' 쪽 경향'
+                      : '양쪽이 가까워요'}
+                </small>
+              )}
             </h3>
             <Balance pair={a.pair} score={a.score} />
+            {a.tieReason && <p className="ms-tie">{a.tieReason}</p>}
             <p>{a.note}</p>
             <details>
               <summary>
@@ -282,8 +291,10 @@ function ReportView({
             {isLegacy
               ? '기존 검사에서는 축마다 24문항의 응답 방향을 맞춰 평균을 냈어요.'
               : '축마다 다섯 가지 주제를 5문항씩 물었어요. 같은 성향이 A에 있을 때와 B에 있을 때의 응답을 각각 평균해 양쪽에 같은 비중을 줬어요.'}
-            중간을 선택한 응답은 {data.neutral}개예요. 45~55%는 양쪽이 가깝다고 표시하고, 정확히 동점인 축은
-            두 글자를 함께 표시해요.
+            중간을 선택한 응답은 {data.neutral}개예요. 45~55%는 양쪽이 가깝다고 표시해요.
+            {data.revision === latest
+              ? ' 강도가 동점이면 5개 주제 중 3개 이상에서 앞선 쪽을 보고, 그래도 갈리면 25문항 중 13번 이상 고른 쪽을 봐요. 같은 위치만 반복해서 누르거나 근거가 부족하면 양쪽 글자를 함께 표시해요.'
+              : ' 동점인 축은 두 글자를 함께 표시해요.'}
           </p>
           <p>my star의 자체 성향 검사예요. 공식 MBTI® 검사나 심리 진단으로 사용할 수 없어요.</p>
         </details>
@@ -408,7 +419,9 @@ export function Personality({ view, open, records, history, save, compare }: Pro
             <p>
               {isLegacy
                 ? '이전에 시작한 96문항 검사예요. 처음부터 시작하면 새 100문항으로 전환돼요.'
-                : frameName(frame) + '를 떠올리며 이어서 답해 보세요.'}
+                : draft?.revision !== latest
+                  ? '이전 100문항으로 이어서 진행해요. 개정 문항을 보려면 처음부터 시작하세요.'
+                  : frameName(frame) + '를 떠올리며 이어서 답해 보세요.'}
             </p>
           ) : (
             <>

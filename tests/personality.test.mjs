@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   pairs,
   latest,
+  previous,
   totalFor,
   typeLabel,
   contrast,
@@ -100,4 +101,19 @@ test('100개 상황은 두 선택지를 모두 요구하고 과거 임시 기록
   assert.equal(typeLabel('IXTJ'), 'I(S/N)TJ')
   assert.equal(typeLabel('ENTJ'), 'ENTJ')
   assert.equal(typeLabel('XXXX'), '4축 동점')
+})
+
+test('개정 전 응답은 이전 문항으로만 이어서 풀고 저장 결과의 동점 근거를 검증한다', () => {
+  assert.notEqual(previous, latest)
+  assert.equal(totalFor(previous), 100)
+  const draft = { revision: previous, answers: { q100: 2 }, frame: 'past' }
+  assert.deepEqual(getDraft(draft), draft)
+  const saved = {
+    ...result,
+    revision: latest,
+    axes: result.axes.map((a) => ({ ...a, tieReason: '5개 중 3개', facets: [...a.facets, a.facets[0]] })),
+  }
+  assert.ok(validResult(saved))
+  assert.ok(validResult({ ...saved, revision: previous }))
+  assert.ok(!validResult({ ...saved, axes: saved.axes.map((a) => ({ ...a, tieReason: {} })) }))
 })

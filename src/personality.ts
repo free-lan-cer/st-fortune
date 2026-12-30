@@ -25,12 +25,14 @@ export const choices = [
   '매우 그렇다',
 ]
 export type AnswerMap = Record<string, number>
-export const latest = 'star-100-v2'
+export const latest = 'star-100-v3'
+export const previous = 'star-100-v2'
 export const legacy = 'star-96-v1'
 export type Frame = 'now' | 'past'
 export type Question = { id: string; text: string; a?: string; b?: string }
 export type Quiz = { revision: string; items: Question[] }
-export const totalFor = (revision: string) => (revision === latest ? 100 : revision === legacy ? 96 : 0)
+export const totalFor = (revision: string) =>
+  revision === latest || revision === previous ? 100 : revision === legacy ? 96 : 0
 export const frameName = (frame?: Frame) =>
   frame === 'past' ? '어릴 때의 나' : frame === 'now' ? '요즘의 나' : '이전 검사'
 export function typeLabel(code: string) {
@@ -53,6 +55,7 @@ export type Axis = {
   score: number
   note: string
   near: boolean
+  tieReason?: string
   facets: { name: string; text: string; score: number }[]
 }
 export type Assessment = {
@@ -70,11 +73,28 @@ export type Stage = {
   label: string
   type: string
   weights: Record<string, number>
+  mainOnly?: number[]
+  relations?: { label: string; reading: string; scope: string }[]
   scores: number[]
 }
 export type Estimate = {
   stages: Stage[]
-  sources: { label: string; pillar: string; dominant: string; note: string; scores: number[] }[]
+  sources: {
+    label: string
+    pillar: string
+    dominant: string
+    note: string
+    scores: number[]
+    total?: number
+    rows?: {
+      name: string
+      pillar: string
+      upper: string
+      stemWeight: number
+      branchWeight: number
+      hidden: { stem: string; god: string; percent: number; weight: number }[]
+    }[]
+  }[]
 }
 export const testsKey = 'my-star-profiles-v1'
 export const draftKey = 'my-star-quiz-v1'
@@ -155,6 +175,7 @@ export function validResult(r: Assessment) {
       (a, i) =>
         a?.pair === pairs[i] &&
         validPercent(a.score) &&
+        (a.tieReason === undefined || typeof a.tieReason === 'string') &&
         typeof a.note === 'string' &&
         Array.isArray(a.facets) &&
         a.facets.length === (r.revision === legacy ? 4 : 5) &&
