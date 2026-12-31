@@ -660,6 +660,7 @@ export function interpret(draw: Draw, topic: Topic, quarter = 0) {
     action,
     title,
     adviceLabel,
+    motif: (boundary ? "protect" : choice ? "review" : card.motif) as Motif,
     steps,
     basis,
     signal: context?.signal ?? lens.signal,

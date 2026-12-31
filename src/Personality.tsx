@@ -1,3 +1,5 @@
+import { VisionPin } from './VisionHub'
+import { mbtiSource } from './vision'
 import { useState, useEffect, useRef } from 'react'
 import {
   ArrowLeft,
@@ -302,6 +304,7 @@ function ReportView({
             <Details p={data.portrait} />
           </details>
         )}
+        <VisionPin source={mbtiSource(data, frame)} label="이 성향을 비전보드에 담기"/>
         <TestChanges data={data} records={records} entry={entry} frame={frame} />
         <h2 className="ms-heading">네 가지 선호</h2>
         <p className="ms-caption">

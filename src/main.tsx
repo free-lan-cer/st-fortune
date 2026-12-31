@@ -1,3 +1,6 @@
+import { currentPage } from './CompassHome'
+import { VisionHub, VisionPin } from './VisionHub'
+import { tarotSource, type Entry } from './vision'
 import { Guide, useReading } from './Guide'
 import { SpiritDetails } from './SpiritDetails'
 import './spirits.css'
@@ -7,6 +10,7 @@ import { Insights, PeriodCard } from './Insights'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  BookOpen,
   MoonStar,
   History,
   Orbit,
@@ -36,6 +40,8 @@ import './style.css'
 import './tarot.css'
 import './personality.css'
 import './assessment.css'
+import './compass.css'
+import './vision.css'
 import { Personality } from './Personality'
 import { TestsContext } from './StarCompare'
 import { loadTests, testsKey, writeLocal, frameName, typeLabel, type SavedTest } from './personality'
@@ -58,7 +64,6 @@ import {
 } from './calendar'
 import { shuffle, spreads, nameOf, ratios, promptFor, type Spread, type Draw } from './tarot'
 
-type Entry = { id: number; birth: Birth; name?: string } | { id: number; draw: Draw }
 const storageKey = 'wolha-history-v1'
 function getHistory(): Entry[] {
   try {
@@ -68,8 +73,6 @@ function getHistory(): Entry[] {
   }
 }
 const top = () => window.scrollTo(0, 0)
-const currentPage = () =>
-  location.hash === '#mbti' ? 'mbti' : location.hash === '#tarot' ? 'tarot' : 'saju'
 function App() {
   const [page, setPage] = useState(currentPage)
   const [birth, setBirth] = useState(initial)
@@ -141,11 +144,27 @@ function App() {
     dialog.current?.close()
     top()
   }
+  function openTest(test: SavedTest) {
+    view(test)
+    pickTest(test.id)
+    location.hash = 'mbti'
+    dialog.current?.close()
+    top()
+  }
+  const recordKinds = ['saju', 'tarot', 'mbti']
+  const order = recordKinds.includes(page)
+    ? [page, ...recordKinds.filter((kind) => kind !== page)]
+    : recordKinds
   return (
     <>
       <header>
         <div className="bar">
-          <a className="brand" href="#saju" onClick={() => setReading(undefined)}>
+          <a
+            className="brand"
+            href="#home"
+            aria-label="my star 홈"
+            aria-current={page === 'home' ? 'page' : undefined}
+          >
             <Sparkles size={33} strokeWidth={1.4} />
             my star
           </a>
@@ -154,9 +173,18 @@ function App() {
               ['saju', '사주'],
               ['tarot', '타로'],
               ['mbti', 'MBTI'],
+              ['vision', '비전보드'],
             ].map(([id, label], i) => (
-              <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
-                {i === 2 ? <UserRound /> : i ? <Layers /> : <Orbit />}
+              <a
+                key={id}
+                href={'#' + id}
+                aria-current={
+                  page === id || (id === 'vision' && ['traits', 'potential', 'timeline'].includes(page))
+                    ? 'page'
+                    : undefined
+                }
+              >
+                {i === 3 ? <BookOpen /> : i === 2 ? <UserRound /> : i ? <Layers /> : <Orbit />}
                 <span>
                   {label}
                   {i === 0 && <span className="nav-extra"> 만세력</span>}
@@ -171,94 +199,104 @@ function App() {
         </div>
       </header>
       <main>
-        <TestsContext.Provider
-          value={{
-            tests,
-            compareId,
-            pickTest,
-            pending: comparePending && page === 'saju',
-            requestCompare,
-            alias: birth.name?.trim(),
-          }}
+        <VisionHub
+          page={page}
+          records={records}
+          tests={tests}
+          open={open}
+          viewTest={openTest}
+          notify={notify}
+          history={() => dialog.current?.showModal()}
         >
-          <div hidden={page !== 'saju'}>
-            {comparePending && !reading && (
-              <div className="ms-prompt">
-                <p>사주와 비교할 명식을 입력하거나 저장한 명식을 선택해 주세요.</p>
-                <button onClick={() => dialog.current?.showModal()}>
-                  <History />내 기록
-                </button>
-                <button aria-label="비교 취소" onClick={() => requestCompare(false)}>
-                  <X />
-                </button>
-              </div>
-            )}
-            {reading ? (
-              <Results
-                key={JSON.stringify(birth)}
-                b={birth}
-                r={reading}
-                save={() => save()}
-                edit={() => {
-                  setReading(undefined)
+          <TestsContext.Provider
+            value={{
+              tests,
+              compareId,
+              pickTest,
+              pending: comparePending && page === 'saju',
+              requestCompare,
+              alias: birth.name?.trim(),
+            }}
+          >
+            <div hidden={page !== 'saju'}>
+              {comparePending && !reading && (
+                <div className="ms-prompt">
+                  <p>사주와 비교할 명식을 입력하거나 저장한 명식을 선택해 주세요.</p>
+                  <button onClick={() => dialog.current?.showModal()}>
+                    <History />내 기록
+                  </button>
+                  <button aria-label="비교 취소" onClick={() => requestCompare(false)}>
+                    <X />
+                  </button>
+                </div>
+              )}
+              {reading ? (
+                <Results
+                  key={JSON.stringify(birth)}
+                  b={birth}
+                  r={reading}
+                  save={() => save()}
+                  edit={() => {
+                    setReading(undefined)
+                    top()
+                  }}
+                />
+              ) : (
+                <Form
+                  b={birth}
+                  set={setBirth}
+                  show={(r) => {
+                    setReading(r)
+                    top()
+                  }}
+                />
+              )}
+            </div>
+          </TestsContext.Provider>
+          <div hidden={page !== 'mbti'}>
+            <Personality
+              view={viewTest}
+              open={view}
+              records={tests}
+              history={() => dialog.current?.showModal()}
+              save={(entry) => {
+                if (!persistTests([entry, ...tests])) return false
+                view(entry)
+                pickTest(entry.id)
+                notify('내 기록에 검사 결과를 저장했어요.')
+                return true
+              }}
+              compare={(entry) => {
+                pickTest(entry.id)
+                requestCompare(true)
+                location.hash = 'saju'
+              }}
+            />
+          </div>
+          <div hidden={page !== 'tarot'}>
+            {draw ? (
+              <Cards
+                key={JSON.stringify(draw)}
+                draw={draw}
+                save={save}
+                reset={() => {
+                  setDraw(undefined)
                   top()
                 }}
               />
             ) : (
-              <Form
-                b={birth}
-                set={setBirth}
-                show={(r) => {
-                  setReading(r)
+              <Tarot
+                onDraw={(d) => {
+                  setDraw(d)
                   top()
                 }}
               />
             )}
           </div>
-        </TestsContext.Provider>
-        <div hidden={page !== 'mbti'}>
-          <Personality
-            view={viewTest}
-            open={view}
-            records={tests}
-            history={() => dialog.current?.showModal()}
-            save={(entry) => {
-              if (!persistTests([entry, ...tests])) return false
-              view(entry)
-              pickTest(entry.id)
-              notify('내 기록에 검사 결과를 저장했어요.')
-              return true
-            }}
-            compare={(entry) => {
-              pickTest(entry.id)
-              requestCompare(true)
-              location.hash = 'saju'
-            }}
-          />
-        </div>
-        <div hidden={page !== 'tarot'}>
-          {draw ? (
-            <Cards
-              key={JSON.stringify(draw)}
-              draw={draw}
-              save={save}
-              reset={() => {
-                setDraw(undefined)
-                top()
-              }}
-            />
-          ) : (
-            <Tarot
-              onDraw={(d) => {
-                setDraw(d)
-                top()
-              }}
-            />
-          )}
-        </div>
+        </VisionHub>
       </main>
       <footer>
-        my star <span>✦</span> 나의 성격과 재능, 잠재력과 운의 흐름
+        my star <span>✦</span> 나의 기질과 가능성, 내가 그리는 미래
       </footer>
       <dialog
         ref={dialog}
@@ -274,7 +312,12 @@ function App() {
               <X />
             </button>
           </div>
-          {Array.from(new Set([page, 'saju', 'tarot', 'mbti'])).map((kind) => {
+          <a className="vb-pin" href="#vision" onClick={() => dialog.current?.close()}>
+            <BookOpen />
+            비전보드 열기
+            <ArrowRight />
+          </a>
+          {order.map((kind) => {
             if (kind === 'mbti')
               return (
                 <section key={kind} className="record-group">
@@ -282,19 +325,13 @@ function App() {
                   {!tests.length && <p className="empty">아직 저장한 검사 결과가 없어요.</p>}
                   {tests.map((test) => (
                     <div className="line entry" key={test.id}>
-                      <button
-                        onClick={() => {
-                          view(test)
-                          pickTest(test.id)
-                          location.hash = 'mbti'
-                          dialog.current?.close()
-                          top()
-                        }}
-                      >
+                      <button onClick={() => openTest(test)}>
                         <b>
                           {test.name} · {typeLabel(test.result.type)}
                         </b>
-                        <small>{frameName(test.frame)} · {new Date(test.id).toLocaleString('ko-KR')}</small>
+                        <small>
+                          {frameName(test.frame)} · {new Date(test.id).toLocaleString('ko-KR')}
+                        </small>
                       </button>
                       <button
                         aria-label={test.name + ' 검사 삭제'}
@@ -1157,6 +1194,7 @@ function Cards({ draw, save, reset }: { draw: Draw; save: (d: Draw) => void; res
             <b>{result.adviceLabel}</b>
             <p>{result.action}</p>
           </div>
+          <VisionPin source={tarotSource(current, quarter)} label="이 조언을 비전보드에 담기" />
           <details className="interpret-detail" key={topic + quarter}>
             <summary>풀이 근거와 주의할 점 <ChevronDown /></summary>
             {!year && draw.spread !== '양자택일' && <small>조언의 중심 카드 · {result.basis}</small>}

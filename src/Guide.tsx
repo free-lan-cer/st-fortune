@@ -1,3 +1,5 @@
+import { VisionPin } from './VisionHub'
+import { sajuSource } from './vision'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   BriefcaseBusiness,
@@ -160,6 +162,7 @@ function Profile({
             )}
           </details>
         )}
+        <VisionPin source={sajuSource(reading)} label="강점을 비전보드에 담기" />
       </div>
     </section>
   )
@@ -353,6 +356,15 @@ export function Guide({
               topic={topic}
               pick={pick}
               question={topicQuestion(reading.day, selected, report.topics[topic].key)}
+            />
+            <VisionPin
+              source={sajuSource(reading, {
+                selected,
+                topic: report.topics[topic].name,
+                key: report.topics[topic].key,
+                action: report.topics[topic].action,
+              })}
+              label="이 조언을 비전보드에 담기"
             />
             <details className="detailed-fortune" key={periodLabel(selected)}>
               <summary>
